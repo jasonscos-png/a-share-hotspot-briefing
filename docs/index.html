@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="盘前热点">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<title>盘前热点驾驶舱 · 实时版</title>
+<style>
+:root{--bg:#F3F4F6;--card:#FFFFFF;--line:#E4E7EC;--line-soft:#EEF0F4;--ink:#14171C;--ink-2:#4B5563;--ink-3:#6B7280;--red:#BF3A2F;--red-soft:#FDF2F1;--blue:#1F5FD0;--blue-soft:#EFF4FF;--ok:#1E7B4F;--ok-soft:#EDF8F2;--warn:#B45309;--warn-soft:#FEF6E7;--radius:16px;}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{max-width:100%;overflow-x:hidden;}
+body{font-family:"PingFang SC",-apple-system,BlinkMacSystemFont,"Helvetica Neue","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:13px;line-height:1.55;-webkit-font-smoothing:antialiased;}
+.topbar{position:sticky;top:0;z-index:40;background:var(--card);border-bottom:1px solid var(--line);}
+.topbar-inner{max-width:1440px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;}
+.brand{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;}
+.brand h1{font-size:34px;font-weight:700;letter-spacing:-0.02em;line-height:1.1;color:var(--ink);}
+.brand-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.meta-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-size:12px;color:var(--ink-2);white-space:nowrap;}
+.meta-pill.online{background:var(--ok-soft);border-color:#CDEBD9;color:var(--ok);font-weight:600;}
+.live-bar{background:var(--bg);border-top:1px solid var(--line-soft);}
+.live-bar-inner{max-width:1440px;margin:0 auto;padding:7px 24px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--ink-2);}
+.live-left,.live-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.live-dot{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block;}
+.live-dot.paused{background:var(--warn);}
+.live-dot.busy{background:var(--blue);}
+.ctrl-btn{height:28px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font-size:12px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:4px;}
+.ctrl-btn:hover{border-color:var(--blue);color:var(--blue);}
+.ctrl-btn:disabled{opacity:0.5;cursor:not-allowed;}
+.ctrl-sel{height:28px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font-size:12px;}
+.top-search{display:flex;align-items:center;gap:8px;min-width:240px;flex:0 1 320px;}
+.top-search input{width:100%;height:36px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-size:13px;outline:none;}
+.top-search input:focus{border-color:var(--blue);background:var(--card);}
+.container{max-width:1440px;margin:0 auto;padding:18px 24px 48px;display:flex;flex-direction:column;gap:18px;}
+.pulse-strip{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:11px 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;font-size:12px;}
+.pulse-quotes{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;}
+.pq-item{display:inline-flex;align-items:baseline;gap:5px;white-space:nowrap;font-variant-numeric:tabular-nums;}
+.pq-name{color:var(--ink-3);font-weight:600;}
+.pq-up{color:var(--red);font-weight:700;}
+.pq-dn{color:var(--ok);font-weight:700;}
+.pq-fl{color:var(--ink-2);font-weight:600;}
+.pulse-relay{display:flex;flex-wrap:wrap;gap:10px;color:var(--ink-2);font-variant-numeric:tabular-nums;}
+.pulse-relay strong{color:var(--ink);}
+.kpi-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;}
+.kpi-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;}
+.kpi-label{font-size:12px;color:var(--ink-3);margin-bottom:6px;}
+.kpi-val{font-size:24px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums;color:var(--ink);}
+.kpi-val.red{color:var(--red);}
+.kpi-val.blue{color:var(--blue);}
+.kpi-sub{margin-top:4px;font-size:11.5px;color:var(--ink-3);}
+.sec-block{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;}
+.sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--line-soft);flex-wrap:wrap;}
+.sec-title-wrap{display:flex;align-items:center;gap:10px;}
+.sec-num{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 7px;border-radius:6px;background:var(--ink);color:#FFFFFF;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;}
+.sec-title{font-size:17px;font-weight:700;color:var(--ink);}
+.sec-hint{font-size:12px;color:var(--ink-3);}
+.sec-chip{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:6px;font-size:11.5px;font-weight:600;border:1px solid transparent;white-space:nowrap;}
+.sec-dot{width:6px;height:6px;border-radius:50%;flex:none;}
+.tag-pill{display:inline-flex;align-items:center;padding:2px 7px;border-radius:6px;font-size:11.5px;font-weight:600;background:var(--bg);color:var(--ink-2);border:1px solid var(--line);white-space:nowrap;}
+.tag-pill.plus{background:var(--blue-soft);color:var(--blue);border-color:#D2E1FC;}
+.tag-pill.ov{background:var(--red-soft);color:var(--red);border-color:#F4D2CE;}
+.tag-pill.op{background:var(--warn-soft);color:var(--warn);border-color:#F5DEC0;}
+.lead-row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;margin-bottom:16px;align-items:stretch;}
+.lead-box{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;justify-content:center;gap:6px;}
+.lead-box .lead-kicker{font-size:11.5px;font-weight:700;color:var(--red);letter-spacing:0.04em;}
+.lead-box p{font-size:13px;color:var(--ink);line-height:1.6;}
+.hour-chart-box{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;}
+.hour-head{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink-3);margin-bottom:8px;}
+.hour-bars{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:3px;height:58px;align-items:end;}
+.hbar-col{display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end;cursor:default;}
+.hbar{width:100%;min-height:2px;background:var(--blue);border-radius:2px 2px 0 0;}
+.hbar.zero{background:var(--line);}
+.hbar.peak{background:var(--red);}
+.hour-axis{display:flex;justify-content:space-between;font-size:10.5px;color:var(--ink-3);margin-top:4px;font-variant-numeric:tabular-nums;}
+.mainline-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;}
+.ml-card{border:1px solid var(--line);border-radius:var(--radius);padding:16px;background:var(--card);cursor:pointer;display:flex;flex-direction:column;gap:8px;transition:border-color 0.15s ease;}
+.ml-card:hover{border-color:var(--blue);}
+.ml-top{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.ml-score{font-size:20px;font-weight:700;color:var(--red);font-variant-numeric:tabular-nums;}
+.ml-title{font-size:15px;font-weight:700;line-height:1.4;color:var(--ink);}
+.ml-desc{font-size:12.5px;color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.ml-foot{margin-top:auto;padding-top:8px;border-top:1px solid var(--line-soft);display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--ink-3);}
+.ov-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+.ov-card{border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;background:var(--card);cursor:pointer;display:flex;align-items:stretch;justify-content:space-between;gap:14px;transition:border-color 0.15s ease;}
+.ov-card:hover{border-color:var(--blue);}
+.ov-main{min-width:0;flex:1;display:flex;flex-direction:column;gap:6px;}
+.ov-tags{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.ov-title{font-size:14px;font-weight:700;color:var(--ink);line-height:1.4;}
+.ov-trans{font-size:12px;color:var(--ink-2);}
+.ov-right{flex:none;display:flex;flex-direction:column;align-items:flex-end;justify-content:space-between;text-align:right;}
+.ov-score{font-size:20px;font-weight:700;color:var(--blue);font-variant-numeric:tabular-nums;}
+.ov-time{font-size:11.5px;color:var(--ink-3);white-space:nowrap;}
+.rank-layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start;}
+.rank-list{border:1px solid var(--line);border-radius:12px;overflow:hidden;}
+.rank-row{display:grid;grid-template-columns:32px minmax(0,1fr) auto auto auto 52px;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line-soft);cursor:pointer;background:var(--card);}
+.rank-row:last-child{border-bottom:none;}
+.rank-row:hover{background:var(--bg);}
+.rank-idx{font-size:12px;font-weight:700;color:var(--ink-3);font-variant-numeric:tabular-nums;}
+.rank-idx.top3{color:var(--red);}
+.rank-title-cell{min-width:0;display:flex;align-items:center;gap:6px;}
+.rank-title{font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.rank-src,.rank-time{font-size:11.5px;color:var(--ink-3);white-space:nowrap;}
+.rank-score{text-align:right;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink);}
+.rank-score.high{color:var(--red);}
+.side-rail{width:340px;max-height:420px;overflow-y:auto;border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--bg);display:flex;flex-direction:column;gap:14px;}
+.rail-group h3{font-size:12.5px;font-weight:700;color:var(--ink);margin-bottom:8px;display:flex;justify-content:space-between;}
+.rail-group h3 span{font-weight:500;color:var(--ink-3);font-size:11.5px;}
+.rail-item{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:6px;}
+.rail-item:last-child{margin-bottom:0;}
+.rail-item-top{display:flex;justify-content:space-between;gap:6px;font-size:12px;font-weight:600;color:var(--ink);}
+.rail-item-meta{font-size:11px;color:var(--ink-3);margin-top:2px;}
+.dist-row{display:grid;grid-template-columns:92px 1fr 28px;align-items:center;gap:8px;margin-bottom:6px;cursor:pointer;font-size:12px;}
+.dist-bar-track{height:7px;background:var(--line);border-radius:4px;overflow:hidden;}
+.dist-bar-fill{height:100%;border-radius:4px;}
+.dist-cnt{text-align:right;color:var(--ink-2);font-variant-numeric:tabular-nums;font-weight:600;}
+.matrix-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;}
+.mx-card{border:1px solid var(--line);border-radius:var(--radius);background:var(--card);overflow:hidden;display:flex;flex-direction:column;}
+.mx-head{padding:11px 14px;border-bottom:1px solid var(--line-soft);display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--bg);}
+.mx-list{list-style:none;padding:6px 10px 10px;}
+.mx-item{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:6px 6px;border-bottom:1px solid var(--line-soft);cursor:pointer;border-radius:6px;}
+.mx-item:last-child{border-bottom:none;}
+.mx-item:hover{background:var(--bg);}
+.mx-item-title{font-size:12.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.mx-item-right{display:flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink-2);}
+.filter-toolbar{display:flex;flex-direction:column;gap:10px;margin-bottom:14px;}
+.chip-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+.f-chip{padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink-2);font-size:12px;cursor:pointer;}
+.f-chip.active{background:var(--blue);border-color:var(--blue);color:#FFFFFF;font-weight:600;}
+.ctrl-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;}
+.ctrl-row select{height:34px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font-size:12.5px;}
+.toggle-wrap{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-2);cursor:pointer;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);}
+.search-stats{margin-left:auto;font-size:12px;color:var(--ink-3);}
+.tbl-wrap{width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:12px;}
+table.data-tbl{width:100%;border-collapse:collapse;font-size:12.5px;}
+table.data-tbl th{text-align:left;padding:9px 12px;background:var(--bg);color:var(--ink-3);font-weight:600;border-bottom:1px solid var(--line);white-space:nowrap;}
+table.data-tbl td{padding:9px 12px;border-bottom:1px solid var(--line-soft);vertical-align:middle;}
+table.data-tbl tbody tr{cursor:pointer;}
+table.data-tbl tbody tr:hover{background:var(--bg);}
+table.data-tbl tbody tr:last-child td{border-bottom:none;}
+.td-title{font-weight:600;color:var(--ink);max-width:520px;}
+.td-num{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.pager{display:flex;align-items:center;justify-content:space-between;margin-top:12px;font-size:12.5px;color:var(--ink-2);flex-wrap:wrap;gap:8px;}
+.pager-btns{display:flex;gap:6px;align-items:center;}
+.pager-btn{padding:5px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font-size:12px;cursor:pointer;}
+.pager-btn:disabled{opacity:0.45;cursor:not-allowed;}
+.src-layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,0.65fr);gap:16px;}
+.method-box{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;font-size:12.5px;color:var(--ink-2);}
+.method-box h4{font-size:13px;color:var(--ink);}
+.method-box ul{padding-left:16px;display:grid;gap:6px;}
+.st-ok{color:var(--ok);font-weight:600;}
+.st-bad{color:var(--red);font-weight:600;}
+.drawer-mask{position:fixed;inset:0;background:rgba(20,23,28,0.36);z-index:90;display:none;}
+.drawer-mask.open{display:block;}
+.drawer{position:fixed;top:0;right:0;width:560px;max-width:100vw;height:100vh;background:var(--card);border-left:1px solid var(--line);z-index:100;transform:translateX(100%);transition:transform 0.2s ease;display:flex;flex-direction:column;}
+.drawer.open{transform:translateX(0);}
+.drawer-head{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;align-items:flex-start;justify-content:space-between;gap:12px;}
+.drawer-close{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:4px 10px;font-size:12px;cursor:pointer;white-space:nowrap;}
+.drawer-body{flex:1;overflow-y:auto;padding:18px 20px 28px;display:flex;flex-direction:column;gap:16px;}
+.drawer-title{font-size:17px;font-weight:700;line-height:1.4;color:var(--ink);}
+.drawer-sec-title{font-size:12px;font-weight:700;color:var(--ink-3);letter-spacing:0.04em;margin-bottom:8px;text-transform:uppercase;}
+.impact-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+.impact-cell{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 11px;}
+.impact-k{font-size:11px;color:var(--ink-3);margin-bottom:2px;}
+.impact-v{font-size:12.5px;color:var(--ink);font-weight:600;}
+.ev-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:12px;}
+.ev-row{display:flex;flex-direction:column;gap:2px;}
+.ev-row span{color:var(--ink-3);font-size:11px;}
+.ev-row strong{color:var(--ink);}
+.dim-bars{display:grid;gap:8px;}
+.dim-row{display:grid;grid-template-columns:96px 1fr 42px;align-items:center;gap:10px;font-size:12px;}
+.dim-track{height:8px;background:var(--line-soft);border-radius:4px;overflow:hidden;}
+.dim-fill{height:100%;background:var(--blue);border-radius:4px;}
+.dim-fill.red{background:var(--red);}
+.summary-box{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:13px;color:var(--ink);line-height:1.65;}
+.ext-link{display:inline-flex;align-items:center;gap:4px;margin-top:8px;color:var(--blue);font-weight:600;text-decoration:none;font-size:12.5px;}
+.ext-link:hover{text-decoration:underline;}
+.sibling-tabs{display:flex;flex-wrap:wrap;gap:6px;}
+.sib-btn{padding:4px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink-2);font-size:12px;cursor:pointer;}
+.sib-btn.active{background:var(--ink);border-color:var(--ink);color:#FFFFFF;font-weight:600;}
+.site-footer{max-width:1440px;margin:0 auto;padding:16px 24px 36px;text-align:center;font-size:12px;color:var(--ink-3);border-top:1px solid var(--line);}
+@media (max-width:1120px){.kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr));}.mainline-grid,.matrix-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.rank-layout{grid-template-columns:1fr;}.side-rail{width:100%;max-height:420px;}.src-layout{grid-template-columns:1fr;}}
+@media (max-width:640px){.topbar-inner,.live-bar-inner{padding:10px 14px;}.brand h1{font-size:26px;}.container{padding:14px 12px 36px;gap:14px;}.kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.lead-row,.mainline-grid,.ov-grid,.matrix-grid,.impact-grid,.ev-grid{grid-template-columns:1fr;}.rank-row{grid-template-columns:26px minmax(0,1fr) auto 46px;gap:6px;padding:9px 10px;}.rank-src,.rank-time{display:none;}.top-search{min-width:100%;flex:1 1 100%;}.sec-block{padding:14px;}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <h1>盘前热点驾驶舱</h1>
+      <div class="brand-meta" id="topMeta"></div>
+    </div>
+    <div class="top-search">
+      <input type="search" id="globalSearch" placeholder="搜索标题、关键词、板块、来源（回车定位全量检索）" aria-label="全局检索">
+    </div>
+  </div>
+  <div class="live-bar" id="liveBar" style="display:none;">
+    <div class="live-bar-inner">
+      <div class="live-left">
+        <span class="live-dot" id="liveDot"></span>
+        <strong id="liveStatusText">每 3 分钟自动刷新</strong>
+        <span id="liveCountdown">下次刷新 03:00</span>
+        <span id="liveUpdatedAt" style="color:var(--ink-3);"></span>
+      </div>
+      <div class="live-right">
+        <select class="ctrl-sel" id="intervalSelect" aria-label="刷新间隔">
+          <option value="60">每 1 分钟</option>
+          <option value="180" selected>每 3 分钟（推荐）</option>
+          <option value="300">每 5 分钟</option>
+        </select>
+        <button class="ctrl-btn" id="btnRefreshNow" type="button">立即刷新</button>
+        <button class="ctrl-btn" id="btnToggleAuto" type="button">暂停自动</button>
+        <button class="ctrl-btn" id="btnDeepScan" type="button">全量深扫</button>
+        <a class="ctrl-btn" id="briefingLink" href="/briefing">切换杂志简报 ↗</a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <section class="pulse-strip" id="pulseStrip" aria-label="实时行情与短线接力"></section>
+  <section class="kpi-grid" id="kpiGrid" aria-label="核心指标"></section>
+
+  <section class="sec-block" id="sec01">
+    <div class="sec-head">
+      <div class="sec-title-wrap"><span class="sec-num">01</span><h2 class="sec-title">三条主线</h2></div>
+      <span class="sec-hint">筛选口径：综合影响度 ≥ 78 分且主板块不重复 · 点击卡片查看证据链抽屉</span>
+    </div>
+    <div class="lead-row">
+      <div class="lead-box"><div class="lead-kicker">盘前结构定调</div><p id="leadText"></p></div>
+      <div class="hour-chart-box">
+        <div class="hour-head"><span>24 小时发布节奏分布</span><span id="peakHourLabel"></span></div>
+        <div class="hour-bars" id="hourBars"></div>
+        <div class="hour-axis"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>23:00</span></div>
+      </div>
+    </div>
+    <div class="mainline-grid" id="mainlineGrid"></div>
+  </section>
+
+  <section class="sec-block" id="sec02">
+    <div class="sec-head">
+      <div class="sec-title-wrap"><span class="sec-num">02</span><h2 class="sec-title">全球与海外</h2></div>
+      <span class="sec-hint">筛选口径：仅展示 region = 海外 且 ≥ 70 分 · 经汇率与风险偏好间接传导 · 不挂国内金融板块</span>
+    </div>
+    <div class="ov-grid" id="overseasGrid"></div>
+  </section>
+
+  <section class="sec-block" id="sec03">
+    <div class="sec-head">
+      <div class="sec-title-wrap"><span class="sec-num">03</span><h2 class="sec-title">影响度榜</h2></div>
+      <span class="sec-hint">左栏 Top 12（同事件折叠显示 +N） · 右栏 340px / 420px 内部滚动</span>
+    </div>
+    <div class="rank-layout">
+      <div class="rank-list" id="rankList"></div>
+      <aside class="side-rail" id="sideRail"></aside>
+    </div>
+  </section>
+
+  <section class="sec-block" id="sec04">
+    <div class="sec-head">
+      <div class="sec-title-wrap"><span class="sec-num">04</span><h2 class="sec-title">板块×主题矩阵</h2></div>
+      <span class="sec-hint">3 列布局 · 最多 12 卡（含未分类） · 每卡展示前 8 条 · 板块全局同色</span>
+    </div>
+    <div class="matrix-grid" id="matrixGrid"></div>
+  </section>
+
+  <section class="sec-block" id="sec05">
+    <div class="sec-head">
+      <div class="sec-title-wrap"><span class="sec-num">05</span><h2 class="sec-title">全量检索</h2></div>
+      <span class="sec-hint">来源多选 + 板块下拉 + 分数档 + 同事件合并开关 · 每页 30 条</span>
+    </div>
+    <div class="filter-toolbar">
+      <div class="chip-row" id="sourceChips"></div>
+      <div class="ctrl-row">
+        <select id="sectorSelect" aria-label="板块筛选"><option value="ALL">全部板块</option></select>
+        <select id="scoreSelect" aria-label="分数档筛选">
+          <option value="ALL">全部分数档</option>
+          <option value="78">≥ 78 分（主线级）</option>
+          <option value="70">70 – 77.9 分（高影响）</option>
+          <option value="60">60 – 69.9 分（中影响）</option>
+          <option value="0">&lt; 60 分（一般跟踪）</option>
+        </select>
+        <label class="toggle-wrap"><input type="checkbox" id="mergeToggle" checked><span>同事件合并（显示 +N）</span></label>
+        <span class="search-stats" id="searchStats"></span>
+      </div>
+    </div>
+    <div class="tbl-wrap">
+      <table class="data-tbl">
+        <thead>
+          <tr><th style="width:46px">#</th><th>热点标题</th><th style="width:116px">板块</th><th style="width:74px">地域</th><th style="width:128px">来源</th><th style="width:94px">时间</th><th style="width:68px;text-align:right">影响度</th></tr>
+        </thead>
+        <tbody id="searchBody"></tbody>
+      </table>
+    </div>
+    <div class="pager">
+      <span id="pagerInfo"></span>
+      <div class="pager-btns">
+        <button class="pager-btn" id="prevPage" type="button">上一页</button>
+        <button class="pager-btn" id="nextPage" type="button">下一页</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec-block" id="sec06">
+    <div class="sec-head">
+      <div class="sec-title-wrap"><span class="sec-num">06</span><h2 class="sec-title">数据源与口径</h2></div>
+      <span class="sec-hint">全链路状态透明披露 · 无隐藏降级</span>
+    </div>
+    <div class="src-layout">
+      <div class="tbl-wrap">
+        <table class="data-tbl">
+          <thead><tr><th>数据源</th><th style="width:88px">状态</th><th style="width:76px;text-align:right">原始条数</th><th>说明</th></tr></thead>
+          <tbody id="sourceHealthBody"></tbody>
+        </table>
+      </div>
+      <div class="method-box" id="methodBox"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">仅信息汇总，不构成买卖建议</footer>
+
+<div class="drawer-mask" id="drawerMask"></div>
+<aside class="drawer" id="detailDrawer" aria-hidden="true">
+  <div class="drawer-head">
+    <div id="drawerHeadTags" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;"></div>
+    <button class="drawer-close" id="drawerClose" type="button">关闭 (ESC)</button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+</aside>
+
+<script>
+const POLL_MODE = "static";
+const LIVE_MODE = POLL_MODE === "server" || POLL_MODE === "static";
+let APP_STATE = {"meta":{"title":"盘前热点驾驶舱","date":"2026-12-12","tradeNote":"休市日 · 盘面基线 2026-12-11","generatedAt":"2026-12-12 22:27:05","rawCount":1581,"filteredCount":314,"hotspotCount":80,"eventCount":58,"maxScore":82.9,"duration":"—","onlineSources":12,"totalSources":13,"xOriginal":41,"webXCount":16,"sentiment":"75.1 高潮强盛","vix":"VIX 23.25"},"sources":[{"name":"股涨吧724","ok":true,"degraded":false,"raw":1156,"status":"成功（公开分页接口，翻 19 页），原始条目 1156","url":"https://724.guzhang.com"},{"name":"华尔街见闻 7x24","ok":true,"degraded":false,"raw":60,"status":"成功（公开 7x24 快讯，2 频道），原始条目 60","url":"https://api-one-wscn.awtmt.com/apiv1/content/lives"},{"name":"东方财富 7x24 快讯","ok":true,"degraded":false,"raw":200,"status":"成功（公开 7x24 接口，翻 4 页），原始条目 200","url":"https://np-listapi.eastmoney.com/comm/web/getFastNewsList"},{"name":"雪球","ok":true,"degraded":true,"raw":3,"status":"降级成功（第 2 个候选地址），原始条目 3","url":"https://xueqiu.com/"},{"name":"韭研公社","ok":true,"degraded":false,"raw":30,"status":"成功，原始条目 30","url":"https://www.jiuyangongshe.com/"},{"name":"微博","ok":true,"degraded":false,"raw":48,"status":"成功（公开热搜接口），原始条目 48","url":"https://weibo.com/ajax/statuses/hot_band"},{"name":"美联储官方发布","ok":true,"degraded":false,"raw":1,"status":"成功，原始条目 1","url":"https://www.federalreserve.gov/feeds/press_all.xml"},{"name":"美国经济分析局 BEA","ok":true,"degraded":false,"raw":0,"status":"成功，原始条目 0","url":"https://apps.bea.gov/rss/rss.xml"},{"name":"CNBC 财经","ok":true,"degraded":false,"raw":1,"status":"成功，原始条目 1","url":"https://www.cnbc.com/id/10000664/device/rss/rss.html"},{"name":"BBC 全球要闻","ok":true,"degraded":false,"raw":19,"status":"成功，原始条目 19","url":"https://feeds.bbci.co.uk/news/world/rss.xml"},{"name":"BBC 全球财经","ok":true,"degraded":false,"raw":6,"status":"成功，原始条目 6","url":"https://feeds.bbci.co.uk/news/business/rss.xml"},{"name":"X 财经账号（公开镜像）","ok":true,"degraded":false,"raw":41,"status":"成功（公开镜像 API，9 个账号有响应，41 条原创推文；6 个账号窗口内无新帖，12 个账号失败/未命中）","url":"—"},{"name":"X 财经账号（官方 API）","ok":false,"degraded":false,"raw":0,"status":"降级：未配置 X_BEARER_TOKEN / x_credentials.json；X API 需付费 Bearer Token，本次跳过（不伪造数据）","url":"—"}],"watchlist":[{"tag":"12-14 00:00","title":"中方将赴美国出席二十国集团领导人峰会","meta":"美国 · 重要度 ★4"},{"tag":"12-14 00:00","title":"2026年迈阿密G20领导人峰会（12月14—15日，特朗普主持）","meta":"美国 · 重要度 ★4"},{"tag":"12-15 05:00","title":"美国众议院规则委员会再议国防授权法案，MATCH条款待表决","meta":"美国 · 重要度 ★4"},{"tag":"74.5%","title":"Fed Decision in January?","meta":"Polymarket 主流：25 bps increase"},{"tag":"47.0%","title":"Iran full airspace closure by...?","meta":"Polymarket 主流：December 31, 2026"}],"history":[{"year":"2025-12 中旬","title":"中央经济工作会议落地窗口","note":"稳市与内需表述落地后，首日消费/金融弹性居前，次日转向业绩与筹码分化"},{"year":"2024-12 中旬","title":"适度宽松定调叠加海外议息","note":"国内债市利率下行叠加美债高位震荡，高股息与顺周期轮动节奏加快"},{"year":"2023-12 中旬","title":"年底国企改革与科技题材切换","note":"央企估值与消费预期升温期，高位纯题材易现日内分歧与炸板率抬升"},{"year":"2022-12 中旬","title":"海外原油回调与航空/内需修复","note":"油价回落缓和成本端通胀焦虑，出行链与消费链短期风险偏好占优"}],"data":[{"id":"H008","eventId":"ev_pboc","eventName":"央行稳市与适度宽松部署","title":"央行：坚定维护金融市场稳定运行","summary":"支持中央汇金公司发挥“类平准基金”功能","score":82.9,"sector":"金融","sectors":["金融"],"stocks":[],"region":"国内","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://www.cs.com.cn/xwzx/01/2026/12/12/detail_2026121210058618.html","time":"12-12 09:23","hour":9,"direction":"偏积极","isOpinion":false,"policyLevel":"顶层（中央/国务院）","keywords":["类平准基金","稳市政策"],"eventTypes":["稳市政策"],"dims":{"market":86.0,"policy":92.0,"capital":82.0,"auth":72.0},"impact":{"signal":"一级核心信号（盘前主线级）","driver":"稳市政策","transmission":"直接作用于国内金融政策预期与资金定价","spread":"跨源共振（同事件多渠道报道），情绪方向：偏积极"}},{"id":"H018","eventId":"ev_oil","eventName":"中东与俄乌预期冲击原油暴跌","title":"周六你需要知道的隔夜全球要闻：多位美联储官员呼吁继续加息 交易员基本撤销对美联储2027年加息超过两次的押注 OpenAI或于2027年初进行IPO 国际原油期货大跌约6%","summary":"【周六你需要知道的隔夜全球要闻：多位美联储官员呼吁继续加息 交易员基本撤销对美联储2027年加息超过两次的押注 OpenAI或于2027年初进行IPO 国际原油期货大跌约6%】1、美联储理事库克表示，迄今为止的美联储加息幅度仍不够，至少还应加息两到三次。2、美联储理事沃勒表示，12月加息25个基点、明年1月再加息25个基点，相当于12月一次更大幅度的加息。3、美联储古尔斯比表示，美联储的加息行动绝对有可能迟了，未来可能需要采取更激进的行动。","score":81.4,"sector":"能源/大宗","sectors":["能源/大宗","宏观流动性","人工智能/算力"],"stocks":["OpenAI"],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://forex.eastmoney.com/a/202612123953951244.html","time":"12-12 06:15","hour":6,"direction":"偏谨慎","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储","OpenAI","流动性收紧","融资发行"],"eventTypes":["流动性收紧","融资发行"],"dims":{"market":82.0,"policy":74.0,"capital":76.0,"auth":88.0},"impact":{"signal":"一级核心信号（盘前主线级）","driver":"流动性收紧 / 融资发行","transmission":"经汇率与风险偏好间接传导，映射至能源/大宗、宏观流动性估值与外资风偏","spread":"跨源共振（同事件多渠道报道），情绪方向：偏谨慎"}},{"id":"H004","eventId":"ev_fed_hawk","eventName":"美联储FOMC加息与官员密集放鹰","title":"美联储12月FOMC会议以12-0全票通过加息25个基点至4.00%-4.25%（12月10日生","summary":"美联储12月FOMC会议以12-0全票通过加息25个基点至4.00%-4.25%（12月10日生效），更新点阵图将2027年末利率中值上调至4.6%、2026年实际GDP增速预测上调至2.9%，强调通胀仍处高位并保留进一步加息路径。","score":81.0,"sector":"宏观流动性","sectors":["宏观流动性"],"stocks":[],"region":"海外","source":"媒体转述(@FederalReserve)","sourceType":"媒体转述(非X原帖)","url":"","time":"2026-12-11","hour":9,"direction":"偏谨慎","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储","点阵图","流动性收紧","全球央行动态"],"eventTypes":["流动性收紧","全球央行动态"],"dims":{"market":82.0,"policy":82.0,"capital":78.0,"auth":92.0},"impact":{"signal":"一级核心信号（盘前主线级）","driver":"流动性收紧 / 全球央行动态","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性估值与外资风偏","spread":"跨源共振（同事件多渠道报道），情绪方向：偏谨慎"}},{"id":"H009","eventId":"ev_pingtan","eventName":"平潭主岛封关免税政策落地","title":"明年起平潭主岛实施货物“一线”放开、“二线”管住","summary":"经国务院同意，财政部、海关总署、税务总局近日联合印发通知，自明年1月1日起，福建平潭主岛实施货物“一线”放开、“二线”管住的税收政策。 政策明确，福建平潭主岛与中华人民共和国关境外其他国家和地区之间设立“一线”。通过“一线”放开，符合条件的免税主体经“一线”进口并使用的部分基建物资，以及不予免税货物清单外的机器设备、维修用零配件等，免征进口关税、进口环节增值税和消费税。 平潭主岛与中华人民共和国关境内的其他地区之间设立“二线”。平潭主岛免税货物、保税货物及其加工制成品经“二线”进入内地，按照进口货物有关规定办理海关手续，并补缴进口税收。内地销往平潭主岛与生产有关的货物，实行增值税和消费税退税，涉及出口关税应税商品的，征收出口关税","score":80.5,"sector":"消费/零售","sectors":["消费/零售","地产/基建"],"stocks":[],"region":"国内","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://finance.sina.cn/7x24/2026-12-12/detail-inkcvtyv5930815.d.html","time":"12-12 09:40","hour":9,"direction":"偏积极","isOpinion":false,"policyLevel":"顶层（中央/国务院）","keywords":["平潭","开放免税政策"],"eventTypes":["开放免税政策"],"dims":{"market":82.0,"policy":96.0,"capital":76.0,"auth":72.0},"impact":{"signal":"一级核心信号（盘前主线级）","driver":"开放免税政策","transmission":"直接作用于国内消费/零售、地产/基建政策预期与资金定价","spread":"跨源共振（同事件多渠道报道），情绪方向：偏积极"}},{"id":"H011","eventId":"ev_sasac","eventName":"国资委部署十五五与国企改革","title":"国务院国资委：以国资央企发展成效促进经济持续向新向优向好发展","summary":"12月11日，国务院国资委党委召开扩大会议，传达学习中央经济工作会议精神，紧密结合国资央企实际研究贯彻落实举措，强调要坚持稳中求进工作总基调，持续做强做优做大国有企业和国有资本，在稳就业、稳企业、稳市场、稳预期上主动作为，为推动经济持续向新向优向好发展提供更有力支撑。会议强调，国资央企要凝心聚力扎实做好明年和今后一个时期经济工作，切实发挥示范带头作用。要积极支撑扩大内需，聚焦“十五五”规划重大工程项目、“六张网”规划建设、“两重”“两新”等重点领域扩大有效投资，大力推动消费扩容提质，以新供给创造新需求，开辟企业发展新空间；推动经济转型发展，抓好新一轮国资国企改革方案实施，深入推进国有经济布局优化和结构调整，大","score":80.1,"sector":"国企改革","sectors":["国企改革","地产/基建","消费/零售"],"stocks":[],"region":"国内","source":"股涨吧724","sourceType":"国内/官方信源","url":"http://www.stcn.com/article/detail/4378615.html","time":"12-12 10:07","hour":10,"direction":"中性观察","isOpinion":false,"policyLevel":"顶层（中央/国务院）","keywords":["稳市","国资央企","十五五","扩大内需","稳市政策"],"eventTypes":["稳市政策"],"dims":{"market":78.0,"policy":96.0,"capital":76.0,"auth":72.0},"impact":{"signal":"一级核心信号（盘前主线级）","driver":"稳市政策","transmission":"直接作用于国内国企改革、地产/基建政策预期与资金定价","spread":"跨源共振（同事件多渠道报道），情绪方向：中性观察"}},{"id":"H003","eventId":"ev_sasac","eventName":"国资委部署十五五与国企改革","title":"国务院国资委：抓好新一轮国资国企改革方案实施","summary":"据国务院国资委12月12日消息，12月11日，国务院国资委党委召开扩大会议。会议强调，国资央企要凝心聚力扎实做好明年和今后一个时期经济工作，切实发挥示范带头作用。要积极支撑扩大内需，聚焦“十五五”规划重大工程项目、“六张网”规划建设、“两重”“两新”等重点领域扩大有效投资，大力推动消费扩容提质，以新供给创造新需求，开辟企业发展新空间；推动经济转型发展，抓好新一轮国资国企改革方案实施，深入推进国有经济布局优化和结构调整，大力推进科技创新，提升体系化创新水平，有序推动产业创新，携手各类经营主体共同建设现代化产业体系，坚决落实区域协调发展战略、区域重大战略，积极助力构建房地产发展新模式；筑牢防风险底线，深入推进穿透式监管系统建设，有效防范","score":79.8,"sector":"国企改革","sectors":["国企改革","地产/基建","消费/零售"],"stocks":[],"region":"国内","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://jnzstatic.cs.com.cn/zzb/htmlInfo/140653.html","time":"12-12 09:44","hour":9,"direction":"偏谨慎","isOpinion":false,"policyLevel":"顶层（中央/国务院）","keywords":["国资央企","国企改革","十五五","扩大内需"],"eventTypes":["市场动态"],"dims":{"market":73.0,"policy":96.0,"capital":76.0,"auth":72.0},"impact":{"signal":"一级核心信号（盘前主线级）","driver":"顶层（中央/国务院）","transmission":"直接作用于国内国企改革、地产/基建政策预期与资金定价","spread":"跨源共振（同事件多渠道报道），情绪方向：偏谨慎"}},{"id":"H012","eventId":"ev_fed_hawk","eventName":"美联储FOMC加息与官员密集放鹰","title":"美联储理事沃勒：12月加息25个基点、明年1月再加息25个基点 相当于12月一次更大幅度的加息","summary":"【美联储理事沃勒：12月加息25个基点、明年1月再加息25个基点 相当于12月一次更大幅度的加息】美联储理事沃勒称，由于点阵图释放了适当的鹰派信号，因此支持加息25个基点，且没有提出异议。12月加息25个基点、明年1月再加息25个基点，相当于12月一次更大幅度的加息。不会透露是否预计2027年会有两次或三次加息。并表示，需要看到通胀持续下降才能降息。刚刚举行了一场选举，生活成本问题处于“核心位置”；现在降息只会让情况更糟。","score":79.8,"sector":"宏观流动性","sectors":["宏观流动性"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://www.gelonghui.com/live/2807143","time":"12-12 03:12","hour":3,"direction":"偏积极","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储","点阵图","流动性宽松","流动性收紧","全球央行动态"],"eventTypes":["流动性宽松","流动性收紧","全球央行动态"],"dims":{"market":86.0,"policy":74.0,"capital":78.0,"auth":88.0},"impact":{"signal":"一级核心信号（盘前主线级）","driver":"流动性宽松 / 流动性收紧 / 全球央行动态","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性估值与外资风偏","spread":"跨源共振（同事件多渠道报道），情绪方向：偏积极"}},{"id":"H029","eventId":"ev_oil","eventName":"中东与俄乌预期冲击原油暴跌","title":"12月12日隔夜要闻一览","summary":"1、在与美国总统特朗普通话后，俄罗斯总统普京和乌克兰总统泽连斯基均对即将到来的节日期间实施短暂停火表示支持，并同意进行开战以来最大规模的被俘人员交换。 2、特朗普政府高级官员透露，美国总统唐纳德·特朗普周五签署一份旨在加强美国网络安全的备忘录，计划扩大人工智能（AI）在网络防御中的应用，并要求企业分享更多有关黑客攻击事件的信息。 3、美联储表示，将在本期购买约100亿美元美国国库券，为8月初以来首次恢复购买，此举将增加银行体系准备金，防范年末资金市场可能出现的紧张局面。 4、交易员基本撤销对美联储2027年加息超过两次的押注。 5、OpenAI发布新的Astra AI模型GPT-6.3 Astra。 6、美元创下美国总统特朗普202","score":79.5,"sector":"人工智能/算力","sectors":["人工智能/算力","宏观流动性","网安/量子"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://finance.sina.cn/7x24/2026-12-12/detail-inkcvpsp3021908.d.html","time":"12-12 07:32","hour":7,"direction":"偏谨慎","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储","流动性收紧","地缘冲突与航运"],"eventTypes":["流动性收紧","地缘冲突与航运"],"dims":{"market":82.0,"policy":82.0,"capital":76.0,"auth":72.0},"impact":{"signal":"一级核心信号（盘前主线级）","driver":"流动性收紧 / 地缘冲突与航运","transmission":"经汇率与风险偏好间接传导，映射至人工智能/算力、宏观流动性估值与外资风偏","spread":"跨源共振（同事件多渠道报道），情绪方向：偏谨慎"}},{"id":"H014","eventId":"ev_fed_hawk","eventName":"美联储FOMC加息与官员密集放鹰","title":"“新美联储通讯社”：经济过热将放大能源价格上涨对核心通胀的影响 经济放缓或有助于抑制通胀","summary":"“新美联储通讯社”Nick Timiraos援引美联储工作人员最新发布的研究报告称，在经济过热的情况下，能源价格上涨向核心通胀的传导效应将显著增强。在18个月的传导周期内，核心通胀率为4%时的传导效应接近核心通胀率为2%时的三倍，这意味着经济放缓可能有助于限制能源价格上涨对核心通胀的影响。","score":78.9,"sector":"宏观流动性","sectors":["宏观流动性"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://api3.cls.cn/share/article/2560350?os=web&sv=8.7.9&app=CailianpressWeb","time":"12-12 05:39","hour":5,"direction":"偏谨慎","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储"],"eventTypes":["市场动态"],"dims":{"market":82.0,"policy":76.0,"capital":78.0,"auth":88.0},"impact":{"signal":"一级核心信号（盘前主线级）","driver":"部委/监管级","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性估值与外资风偏","spread":"跨源共振（同事件多渠道报道），情绪方向：偏谨慎"}},{"id":"H020","eventId":"ev_fed_hawk","eventName":"美联储FOMC加息与官员密集放鹰","title":"美联储理事库克：美联储加息幅度仍不够 至少还应加息两到三次","summary":"美联储理事库克表示，迄今为止的美联储加息幅度仍不够，至少还应加息两到三次。","score":78.4,"sector":"宏观流动性","sectors":["宏观流动性"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://news.10jqka.com.cn/20261212/c682815342.shtml","time":"12-12 04:02","hour":4,"direction":"偏谨慎","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储","流动性收紧"],"eventTypes":["流动性收紧"],"dims":{"market":82.0,"policy":74.0,"capital":78.0,"auth":88.0},"impact":{"signal":"一级核心信号（盘前主线级）","driver":"流动性收紧","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性估值与外资风偏","spread":"跨源共振（同事件多渠道报道），情绪方向：偏谨慎"}},{"id":"H022","eventId":"ev_fed_hawk","eventName":"美联储FOMC加息与官员密集放鹰","title":"美联储理事库克：通胀范围已变得更加广泛 美联储必须控制住通胀","summary":"美联储理事库克表示，通胀范围已变得更加广泛，美联储必须控制住通胀。美联储的主要关注点是通胀，这推动了利率决策。","score":78.4,"sector":"宏观流动性","sectors":["宏观流动性"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://finance.eastmoney.com/a/202612123953941768.html","time":"12-12 03:40","hour":3,"direction":"中性观察","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储"],"eventTypes":["市场动态"],"dims":{"market":82.0,"policy":74.0,"capital":78.0,"auth":88.0},"impact":{"signal":"一级核心信号（盘前主线级）","driver":"部委/监管级","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性估值与外资风偏","spread":"跨源共振（同事件多渠道报道），情绪方向：中性观察"}},{"id":"H019","eventId":"ev_sasac","eventName":"国资委部署十五五与国企改革","title":"国务院国资委党委传达学习中央经济工作会议精神坚决贯彻落实党中央决策部署 以国资央企发展成效促进经济持续向新向优向好发展","summary":"会议强调，国资央企要凝心聚力扎实做好明年和今后一个时期经济工作，切实发挥示范带头作用。要积极支撑扩大内需，聚焦“十五五”规划重大工程项目、“六张网”规划建设、“两重”“两新”等重点领域扩大有效投资，大力推动消费扩容提质，以新供给创造新需求，开辟企业发展新空间；推动经济转型发展，抓好新一轮国资国企改革方案实施，深入推进国有经济布局优化和结构调整，大力推进科技创新，提升体系化创新水平，有序推动产业创新，携手各类经营主体共同建设现代化产业体系，坚决落实区域协调发展战略、区域重大战略，积极助力构建房地产发展新模式；筑牢防风险底线，深入推进穿透式监管系统建设，有效防范化解企业生产经营风险，扎实推动重点领域风险防范应对；服务高水平","score":78.3,"sector":"国企改革","sectors":["国企改革","地产/基建","消费/零售"],"stocks":[],"region":"国内","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://www.gelonghui.com/live/2807406","time":"12-12 09:37","hour":9,"direction":"偏谨慎","isOpinion":false,"policyLevel":"顶层（中央/国务院）","keywords":["国资央企","国企改革","十五五","扩大内需"],"eventTypes":["市场动态"],"dims":{"market":73.0,"policy":96.0,"capital":76.0,"auth":72.0},"impact":{"signal":"一级核心信号（盘前主线级）","driver":"顶层（中央/国务院）","transmission":"直接作用于国内国企改革、地产/基建政策预期与资金定价","spread":"跨源共振（同事件多渠道报道），情绪方向：偏谨慎"}},{"id":"H002","eventId":"ev_mof","eventName":"财政部部署积极有效财政政策","title":"财政部：明年要实施更加积极有效的财政政策，保持适当的财政赤字、债务规模和财政支出强度","summary":"财政部：明年要实施更加积极有效的财政政策，保持适当的财政赤字、债务规模和财政支出强度 财政部党组书记、部长蓝佛安12月11日主持召开党组会议，传达学习中央经济工作会议精神，研究财政部门贯彻落实工作。会议强调，按照中央经济工作会议精神，明年要实施更加积极有效的财政政策，保持适当的财政赤字、债务规模和财政支出强度。发行超长期特别国债，支持“两重”建设、“两新”工作等。安排地方政府专项债券，用于项目建设、补充政府性基金财力、清理政府拖欠企业账款。优化财政支出结构、强化精准投放，更加注重惠民生、促消费、增后劲。加强财政政策与金融等其他政策协调配合，优化财政金融协同促内需政策。健全增收节支机制，加大对地方转移支付力度，加强财政运行监测和库款管","score":78.1,"sector":"金融","sectors":["金融","消费/零售"],"stocks":[],"region":"国内","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://724.guzhang.com#aid-256054609","time":"12-12 21:34","hour":21,"direction":"中性观察","isOpinion":false,"policyLevel":"顶层（中央/国务院）","keywords":["财政政策"],"eventTypes":["市场动态"],"dims":{"market":68.0,"policy":98.0,"capital":82.0,"auth":72.0},"impact":{"signal":"一级核心信号（盘前主线级）","driver":"顶层（中央/国务院）","transmission":"直接作用于国内金融、消费/零售政策预期与资金定价","spread":"跨源共振（同事件多渠道报道），情绪方向：中性观察"}},{"id":"H102","eventId":"ev_oil","eventName":"中东与俄乌预期冲击原油暴跌","title":"美联储巴尔金表示：企业显示出转嫁更高成本的决心 希望汽油价格能降低整体通胀","summary":"美联储巴尔金表示，企业显示出转嫁更高成本的决心，希望汽油价格能降低整体通胀。","score":77.5,"sector":"能源/大宗","sectors":["能源/大宗","宏观流动性"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://forex.eastmoney.com/a/202612123953918983.html","time":"12-12 00:02","hour":0,"direction":"中性观察","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储"],"eventTypes":["市场动态"],"dims":{"market":82.0,"policy":74.0,"capital":76.0,"auth":72.0},"impact":{"signal":"二级高影响信号（板块/外盘级）","driver":"部委/监管级","transmission":"经汇率与风险偏好间接传导，映射至能源/大宗、宏观流动性估值与外资风偏","spread":"跨源共振（同事件多渠道报道），情绪方向：中性观察"}},{"id":"H005","eventId":"ev_mof","eventName":"财政部部署积极有效财政政策","title":"财政部：要实施更加积极有效的财政政策，更加注重惠民生、促消费、增后劲","summary":"12月11日，财政部党组书记、部长蓝佛安主持召开党组会议，传达学习中央经济工作会议精神，研究财政部门贯彻落实工作。会议强调，按照中央经济工作会议精神，明年要实施更加积极有效的财政政策，保持适当的财政赤字、债务规模和财政支出强度。发行超长期特别国债，支持“两重”建设、“两新”工作等。安排地方政府专项债券，用于项目建设、补充政府性基金财力、清理政府拖欠企业账款。优化财政支出结构、强化精准投放，更加注重惠民生、促消费、增后劲。加强财政政策与金融等其他政策协调配合，优化财政金融协同促内需政策。","score":77.2,"sector":"金融","sectors":["金融","消费/零售"],"stocks":[],"region":"国内","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://724.guzhang.com#aid-237305513","time":"12-12 21:33","hour":21,"direction":"偏积极","isOpinion":false,"policyLevel":"顶层（中央/国务院）","keywords":["财政政策"],"eventTypes":["市场动态"],"dims":{"market":52.0,"policy":94.0,"capital":82.0,"auth":100.0},"impact":{"signal":"二级高影响信号（板块/外盘级）","driver":"顶层（中央/国务院）","transmission":"直接作用于国内金融、消费/零售政策预期与资金定价","spread":"跨源共振（同事件多渠道报道），情绪方向：偏积极"}},{"id":"H032","eventId":"ev_wallst","eventName":"华尔街高利率冲击与信用承压","title":"威廉布莱尔：美联储或于明年3月结束加息，渐进式加息对美股冲击有限，真正的考验在于随后的高利率维持期","summary":"12月11日，华尔街投行威廉布莱尔（William Blair）经济学家Richard de Chazal发布研报称，预计美联储将于2027年3月再加息25个基点，使本轮加息周期的累计加息幅度达到75个基点，并可能直至2028年才启动降息。 该机构指出，历史上渐进式加息对股市的冲击相对有限，但本轮加息周期结束后的利率维持阶段可能更具挑战性。由于美国通胀日益受到需求端驱动，预计到2027年底仍将维持在3%左右，企业及居民借贷成本难以快速下降，10年期美债收益率预计将维持在5%左右。 在缺乏利率下行推动估值扩张的情况下，2027年美股投资回报将更多依赖企业盈利增长。因此，该机构更看好估值合理、资产负债表稳健、自由现金流充裕且能够维持","score":76.9,"sector":"宏观流动性","sectors":["宏观流动性"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://wallstreetcn.com/livenews/3214212","time":"12-11 23:39","hour":23,"direction":"偏积极","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储","流动性宽松","流动性收紧"],"eventTypes":["流动性宽松","流动性收紧"],"dims":{"market":86.0,"policy":76.0,"capital":74.0,"auth":72.0},"impact":{"signal":"二级高影响信号（板块/外盘级）","driver":"流动性宽松 / 流动性收紧","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性估值与外资风偏","spread":"跨源共振（同事件多渠道报道），情绪方向：偏积极"}},{"id":"H007","eventId":"ev_mof","eventName":"财政部部署积极有效财政政策","title":"周六重大事件汇总","summary":"①商务部回应“约谈通用汽车等美国车企”：提醒有关企业不要做有损中美经贸关系稳定的事，共同维护全球汽车产业链供应链稳定；②财政部：要实施更加积极有效的财政政策，更加注重惠民生、促消费、增后劲；③国资委：深入推进国有经济布局优化和结构调整，大力推进科技创新。","score":76.5,"sector":"新能源汽车/智驾","sectors":["新能源汽车/智驾","消费/零售"],"stocks":[],"region":"国内","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://724.guzhang.com#aid-20261212395424775604","time":"12-12 21:41","hour":21,"direction":"中性观察","isOpinion":false,"policyLevel":"部委/监管级","keywords":["财政政策"],"eventTypes":["市场动态"],"dims":{"market":68.0,"policy":76.0,"capital":82.0,"auth":88.0},"impact":{"signal":"二级高影响信号（板块/外盘级）","driver":"部委/监管级","transmission":"直接作用于国内新能源汽车/智驾、消费/零售政策预期与资金定价","spread":"跨源共振（同事件多渠道报道），情绪方向：中性观察"}},{"id":"H028","eventId":"ev_wallst","eventName":"华尔街高利率冲击与信用承压","title":"随着美联储收紧政策，华尔街的超级印钞机出现裂痕","summary":"随着市场对人工智能（AI）热潮回报率的疑虑与不断攀升的资金成本发生正面碰撞，数万亿美元的股市财富已蒸发殆尽，华尔街在2026年大部分时间里的高涨情绪正让位于更悲观的基调。美联储主席凯文·沃什（Kevin Warsh）本周再次加息，并表示仍有空间收紧金融环境，未给市场带来喘息希望。尽管部分高收益债市场已显现压力，但沃什认为整体金融条件尚未达到“紧缩”程度。目前，债券交易员已开始押注2027年年中的降息周期，但美联储的强硬立场表明，股市下跌、信贷成本上升和风险偏好减弱正是高利率发挥作用的表现。","score":76.3,"sector":"宏观流动性","sectors":["宏观流动性","人工智能/算力"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://finance.sina.cn/7x24/2026-12-12/detail-inkcviku5603390.d.html","time":"12-12 05:31","hour":5,"direction":"偏谨慎","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储","流动性宽松","流动性收紧"],"eventTypes":["流动性宽松","流动性收紧"],"dims":{"market":90.0,"policy":74.0,"capital":74.0,"auth":72.0},"impact":{"signal":"二级高影响信号（板块/外盘级）","driver":"流动性宽松 / 流动性收紧","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性、人工智能/算力估值与外资风偏","spread":"跨源共振（同事件多渠道报道），情绪方向：偏谨慎"}},{"id":"H017","eventId":"ev_wallst","eventName":"华尔街高利率冲击与信用承压","title":"Hopes for an early December equity rebound were dashed despite falling oil prices and lower Treasury…","summary":"Hopes for an early December equity rebound were dashed despite falling oil prices and lower Treasury yields, as unease over the AI stack spread. The week ahead is unlikely to offer the traditional seasonal calm, especially as it combines a very heavy global data slate with continued AI-related frissons and ECB, BoE, an","score":75.5,"sector":"能源/大宗","sectors":["能源/大宗","人工智能/算力","宏观流动性"],"stocks":[],"region":"海外","source":"X原帖(@elerianm)","sourceType":"X原帖(镜像)","url":"https://x.com/elerianm/status/2131601705741557950","time":"12-12 12:07","hour":12,"direction":"中性观察","isOpinion":false,"policyLevel":"部委/监管级","keywords":["全球央行动态"],"eventTypes":["全球央行动态"],"dims":{"market":86.0,"policy":74.0,"capital":74.0,"auth":76.0},"impact":{"signal":"二级高影响信号（板块/外盘级）","driver":"全球央行动态","transmission":"经汇率与风险偏好间接传导，映射至能源/大宗、人工智能/算力估值与外资风偏","spread":"跨源共振（同事件多渠道报道），情绪方向：中性观察"}},{"id":"H013","eventId":"ev_wallst","eventName":"华尔街高利率冲击与信用承压","title":"埃里安定性美联储本次为“鹰派加息”以凸显控通胀决心与独立性，同时警示英伟达、甲骨文、软银等AI基","summary":"埃里安定性美联储本次为“鹰派加息”以凸显控通胀决心与独立性，同时警示英伟达、甲骨文、软银等AI基建主体信用违约互换(CDS)走阔、2027年存在科技信用挤压风险，且美国成屋销售跌至2010年以来最低水平。","score":74.6,"sector":"宏观流动性","sectors":["宏观流动性","半导体/芯片","人工智能/算力"],"stocks":["NVDA","ORCL"],"region":"海外","source":"媒体转述(@elerianm)","sourceType":"媒体转述(非X原帖)","url":"","time":"2026-12-11","hour":9,"direction":"偏谨慎","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储","流动性收紧","风险事件"],"eventTypes":["流动性收紧","风险事件"],"dims":{"market":82.0,"policy":76.0,"capital":74.0,"auth":76.0},"impact":{"signal":"二级高影响信号（板块/外盘级）","driver":"流动性收紧 / 风险事件","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性、半导体/芯片估值与外资风偏","spread":"跨源共振（同事件多渠道报道），情绪方向：偏谨慎"}},{"id":"H059","eventId":"ev_sasac","eventName":"国资委部署十五五与国企改革","title":"国务院国资委：深入推进国有经济布局优化和结构调整 大力推进科技创新","summary":"12月11日，国务院国资委党委召开扩大会议。会议强调，国资央企要凝心聚力扎实做好明年和今后一个时期经济工作，切实发挥示范带头作用。","score":74.4,"sector":"国企改革","sectors":["国企改革"],"stocks":[],"region":"国内","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://api3.cls.cn/share/article/2560395?os=web&sv=8.7.9&app=CailianpressWeb","time":"12-12 09:37","hour":9,"direction":"中性观察","isOpinion":false,"policyLevel":"顶层（中央/国务院）","keywords":["国资央企"],"eventTypes":["市场动态"],"dims":{"market":52.0,"policy":94.0,"capital":76.0,"auth":88.0},"impact":{"signal":"二级高影响信号（板块/外盘级）","driver":"顶层（中央/国务院）","transmission":"直接作用于国内国企改革政策预期与资金定价","spread":"跨源共振（同事件多渠道报道），情绪方向：中性观察"}},{"id":"H016","eventId":"ev_fed_liq","eventName":"美联储重启储备管理购债与逆回购","title":"周五美联储隔夜逆回购协议使用规模为3.76亿美元","summary":"周五（12月11日），美联储隔夜逆回购协议（RRP）使用规模为3.76亿美元。","score":73.9,"sector":"宏观流动性","sectors":["宏观流动性"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://forex.eastmoney.com/a/202612123953965618.html","time":"12-12 02:16","hour":2,"direction":"偏积极","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储","隔夜逆回购","流动性宽松","增持回购"],"eventTypes":["流动性宽松","增持回购"],"dims":{"market":82.0,"policy":74.0,"capital":28.0,"auth":88.0},"impact":{"signal":"二级高影响信号（板块/外盘级）","driver":"流动性宽松 / 增持回购","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性估值与外资风偏","spread":"跨源共振（同事件多渠道报道），情绪方向：偏积极"}},{"id":"H021","eventId":"ev_fed_liq","eventName":"美联储重启储备管理购债与逆回购","title":"美联储公布12月至1月国库券购买计划","summary":"美联储公布12月至1月国库券购买计划，重启准备金管理购买。计划在12月14日至1月14日期间进行124亿美元的再投资购买和100亿美元的储备管理购买。","score":73.9,"sector":"宏观流动性","sectors":["宏观流动性"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://wallstreetcn.com/livenews/3214298","time":"12-12 04:04","hour":4,"direction":"中性观察","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储"],"eventTypes":["市场动态"],"dims":{"market":82.0,"policy":74.0,"capital":28.0,"auth":88.0},"impact":{"signal":"二级高影响信号（板块/外盘级）","driver":"部委/监管级","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性估值与外资风偏","spread":"跨源共振（同事件多渠道报道），情绪方向：中性观察"}},{"id":"H112","eventId":"ev_oil","eventName":"中东与俄乌预期冲击原油暴跌","title":"美股市场在消化美联储鹰派加息的同时，受油价大跌与避险买盘带动，10年期美债收益率自阶段高位回落至","summary":"美股市场在消化美联储鹰派加息的同时，受油价大跌与避险买盘带动，10年期美债收益率自阶段高位回落至约4.87%，为利率敏感与科技板块提供喘息空间。","score":73.0,"sector":"能源/大宗","sectors":["能源/大宗","宏观流动性"],"stocks":[],"region":"海外","source":"媒体转述(@WSJMarkets)","sourceType":"媒体转述(非X原帖)","url":"","time":"2026-12-11","hour":9,"direction":"偏谨慎","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储","流动性收紧"],"eventTypes":["流动性收紧"],"dims":{"market":58.0,"policy":76.0,"capital":76.0,"auth":85.0},"impact":{"signal":"二级高影响信号（板块/外盘级）","driver":"流动性收紧","transmission":"经汇率与风险偏好间接传导，映射至能源/大宗、宏观流动性估值与外资风偏","spread":"跨源共振（同事件多渠道报道），情绪方向：偏谨慎"}},{"id":"H043","eventId":"ev_fed_liq","eventName":"美联储重启储备管理购债与逆回购","title":"美联储重启储备管理购债操作 防范年末资金市场紧张","summary":"美联储表示，将在本期购买约100亿美元美国国库券，为8月初以来首次恢复购买，此举将增加银行体系准备金，防范年末资金市场可能出现的紧张局面。纽约联储周五在网站上公布，公开市场操作部门计划在截至1月14日的月度操作期内开展储备管理购买操作。此外，还计划在同期进行约124亿美元的再投资购买。尽管美联储对融资市场的平稳运行抱有信心，但恢复购买操作表明，决策者正主动采取措施，防范年末可能出现的市场扰动。这一变化并不意味着货币政策或资产负债表策略发生转变。“这是预防性举措，旨在确保不出现问题，”道明证券美国利率策略主管Gennadiy Goldberg表示。“重启购买也向市场表明，美联储密切关注季节性压力，并可在必要时进一步增加购买规模。”","score":70.5,"sector":"宏观流动性","sectors":["宏观流动性"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://finance.sina.cn/7x24/2026-12-12/detail-inkcvikz6020337.d.html","time":"12-12 04:53","hour":4,"direction":"中性观察","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储","储备管理购债"],"eventTypes":["市场动态"],"dims":{"market":82.0,"policy":76.0,"capital":22.0,"auth":72.0},"impact":{"signal":"二级高影响信号（板块/外盘级）","driver":"部委/监管级","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性估值与外资风偏","spread":"跨源共振（同事件多渠道报道），情绪方向：中性观察"}},{"id":"H044","eventId":"ev_fed_liq","eventName":"美联储重启储备管理购债与逆回购","title":"美联储时隔四个月重启储备管理购债","summary":"美联储将恢复储备管理购买（RMP），这是自8月以来首次，计划在截至明年1月14日的操作周期内购买约100亿美元国库券，另有约124亿美元再投资购买。此举旨在缓解年末资金市场压力，并非货币政策转向。","score":70.5,"sector":"宏观流动性","sectors":["宏观流动性"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://www.gelonghui.com/live/2807214","time":"12-12 04:45","hour":4,"direction":"中性观察","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储","储备管理购债"],"eventTypes":["市场动态"],"dims":{"market":82.0,"policy":76.0,"capital":22.0,"auth":72.0},"impact":{"signal":"二级高影响信号（板块/外盘级）","driver":"部委/监管级","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性估值与外资风偏","spread":"跨源共振（同事件多渠道报道），情绪方向：中性观察"}},{"id":"H001","eventId":"ev_xwlb","eventName":"新闻联播宏观要闻","title":"12月12日周六《新闻联播》要闻17条","summary":"今天《新闻联播》主要内容有： 1、凝心聚力 真抓实干 不断续写“两大奇迹”新篇章——中央经济工作会议精神引发热烈反响； 2、多项举措推动经济持续向新向优向好； 3、学习贯彻五中全会精神在基层北京西城：党建引领 靠前服务 助力经济高质量发展 广东广州：回应群众关切 努力提升医疗服务质量； 4、各地重大工程扎实推进； 5、我国北斗产业应用规模持续拓展； 6、医保惠民举措叠加发力 持续减轻百姓医药负担； 7、活力中国调研行因地制宜 拓展文旅新空间； 8、《家庭教育发展“十五五”规划》印发； 9、国家防减救灾委办公室 应急管理部部署防范应对低温雨雪冰冻灾害； 10、今年前11个月京津冀区域外贸进出口首次突破5万亿元； 11、“百万英才汇南粤","score":69.0,"sector":"医药/前沿","sectors":["医药/前沿"],"stocks":[],"region":"国内","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://api3.cls.cn/share/article/2560529?os=web&sv=8.7.9&app=CailianpressWeb","time":"12-12 20:24","hour":20,"direction":"偏谨慎","isOpinion":false,"policyLevel":"顶层（中央/国务院）","keywords":["十五五","地缘冲突与航运"],"eventTypes":["地缘冲突与航运"],"dims":{"market":82.0,"policy":96.0,"capital":22.0,"auth":72.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"地缘冲突与航运","transmission":"直接作用于国内医药/前沿政策预期与资金定价","spread":"单点/局部扩散，情绪方向：偏谨慎"}},{"id":"H095","eventId":"ev_mof","eventName":"财政部部署积极有效财政政策","title":"财政部：要加强民生保障和促进共同富裕，落实养老和生育支持政策","summary":"财政部：要加强民生保障和促进共同富裕，落实养老和生育支持政策 12月12日｜12月11日，财政部党组书记、部长蓝佛安主持召开党组会议。会议强调，加强财政政策与金融等其他政策协调配合，优化财政金融协同促内需政策。健全增收节支机制，加大对地方转移支付力度，加强财政运行监测和库款管理，切实兜牢基层“三保”底线。扎实有序化解地方政府债务风险，实施好一揽子化债政策，严肃查处违规新增隐性债务、虚假化债，配合有关部门推动融资平台按时退出。加强民生保障和促进共同富裕，支持构建就业友好型发展方式，落实养老和生育支持政策，适当提高城乡居民基础养老金和退休人员基本养老金。大力推进财政科学管理，深化零基预算改革，全面加强财会监督，严肃财经纪律，提高资金使用","score":68.0,"sector":"金融","sectors":["金融"],"stocks":[],"region":"国内","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://724.guzhang.com#aid-280772716","time":"12-12 21:36","hour":21,"direction":"中性观察","isOpinion":false,"policyLevel":"部委/监管级","keywords":["财政政策"],"eventTypes":["市场动态"],"dims":{"market":52.0,"policy":80.0,"capital":82.0,"auth":72.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"部委/监管级","transmission":"直接作用于国内金融政策预期与资金定价","spread":"跨源共振（同事件多渠道报道），情绪方向：中性观察"}},{"id":"H025","eventId":"ev_single_24","eventName":"美联储理事沃勒：已阅读并删除特朗普致美联储理事会的邮","title":"美联储理事沃勒：已阅读并删除特朗普致美联储理事会的邮件","summary":"美联储理事沃勒表示，“确实”收到了美国总统特朗普的电子邮件，“读了之后删掉了”，美国总统特朗普的邮件中没有任何不同或新内容，因此未影响任何人的想法。","score":67.4,"sector":"宏观流动性","sectors":["宏观流动性"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://api3.cls.cn/share/article/2560325?os=web&sv=8.7.9&app=CailianpressWeb","time":"12-12 03:17","hour":3,"direction":"中性观察","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储"],"eventTypes":["市场动态"],"dims":{"market":82.0,"policy":74.0,"capital":28.0,"auth":88.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"部委/监管级","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性估值与外资风偏","spread":"单点/局部扩散，情绪方向：中性观察"}},{"id":"H035","eventId":"ev_single_34","eventName":"Federal Reserve Board issu","title":"Federal Reserve Board issues enforcement actions with former employee of BancFirst, former employee of…","summary":"Federal Reserve Board issues enforcement actions with former employee of BancFirst, former employee of Bank of Hawaii, and former employee of Frost Bank","score":66.5,"sector":"宏观流动性","sectors":["宏观流动性"],"stocks":[],"region":"海外","source":"美联储官方发布","sourceType":"国内/官方信源","url":"https://www.federalreserve.gov/newsevents/pressreleases/enforcement20261211a.htm","time":"12-12 00:00","hour":0,"direction":"中性观察","isOpinion":false,"policyLevel":"部委/监管级","keywords":["市场快讯"],"eventTypes":["市场动态"],"dims":{"market":82.0,"policy":74.0,"capital":22.0,"auth":92.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"部委/监管级","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性估值与外资风偏","spread":"单点/局部扩散，情绪方向：中性观察"}},{"id":"H033","eventId":"ev_mofcom_consume","eventName":"商务部与泛消费扩内需主线","title":"一、板块热议： 泛消费：政治局会议指出，培育和激发内需潜力，推动消费扩容提质，促进投资止跌回稳","summary":"一、板块热议： 泛消费：政治局会议指出，培育和激发内需潜力，推动消费扩容提质，促进投资止跌回稳。（西安饮食、峨眉山A、一鸣食品、百洋股份、南宁百货等） 机器人：马斯克称，人形机器人将于2027年四季度前后实现规模化生产，目标年产能达到100万台。（华新精科、华翔股份、富奥股份、福达股份、悦心健康等） DeepSeek：媒体报道，DeepSeek正寻求在IPO中获得约2500亿美元估值（约合人民币1.67万亿元），并计划在明年2月初前提交拟在上海上市的文件。（浙大网新、航锦科技、杭钢股份、九安医疗","score":65.4,"sector":"机器人","sectors":["机器人","消费/零售"],"stocks":["000721","000888"],"region":"国内","source":"韭研公社","sourceType":"国内/官方信源","url":"https://www.jiuyangongshe.com/a/3yb7jkud7ms","time":"时间未标注","hour":9,"direction":"中性观察","isOpinion":false,"policyLevel":"顶层（中央/国务院）","keywords":["人形机器人","融资发行"],"eventTypes":["融资发行"],"dims":{"market":82.0,"policy":92.0,"capital":27.0,"auth":46.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"融资发行","transmission":"直接作用于国内机器人、消费/零售政策预期与资金定价","spread":"单点/局部扩散，情绪方向：中性观察"}},{"id":"H048","eventId":"ev_single_47","eventName":"美联储巴尔金：没有收到特朗普助手关于货币政策的电子邮","title":"美联储巴尔金：没有收到特朗普助手关于货币政策的电子邮件。","summary":"美联储巴尔金：没有收到特朗普助手关于货币政策的电子邮件。","score":65.0,"sector":"宏观流动性","sectors":["宏观流动性"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://724.guzhang.com#aid-527524410","time":"12-11 22:56","hour":22,"direction":"中性观察","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储"],"eventTypes":["市场动态"],"dims":{"market":82.0,"policy":74.0,"capital":28.0,"auth":72.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"部委/监管级","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性估值与外资风偏","spread":"单点/局部扩散，情绪方向：中性观察"}},{"id":"H126","eventId":"ev_wallst","eventName":"华尔街高利率冲击与信用承压","title":"比尔·阿克曼此前预判美联储加息25基点并认为对冲基金极端去杠杆已令市场超卖，但在美联储释放持续紧","summary":"比尔·阿克曼此前预判美联储加息25基点并认为对冲基金极端去杠杆已令市场超卖，但在美联储释放持续紧缩路径后，华尔街对政策过度收紧的担忧持续升温。","score":65.0,"sector":"宏观流动性","sectors":["宏观流动性"],"stocks":[],"region":"海外","source":"媒体转述(@BillAckman)","sourceType":"媒体转述(非X原帖)","url":"","time":"2026-12-11","hour":9,"direction":"偏谨慎","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储","加息25基点","流动性收紧"],"eventTypes":["流动性收紧"],"dims":{"market":58.0,"policy":76.0,"capital":74.0,"auth":68.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"流动性收紧","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性估值与外资风偏","spread":"跨源共振（同事件多渠道报道），情绪方向：偏谨慎"}},{"id":"H039","eventId":"ev_single_38","eventName":"美联储理事沃勒：担心劳动力市场流动性不足，但这并非货","title":"美联储理事沃勒：担心劳动力市场流动性不足，但这并非货币政策能够解决的问题。","summary":"美联储理事沃勒：担心劳动力市场流动性不足，但这并非货币政策能够解决的问题。","score":64.9,"sector":"宏观流动性","sectors":["宏观流动性"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://finance.sina.cn/7x24/2026-12-12/detail-inkcvccc6125140.d.html","time":"12-12 03:39","hour":3,"direction":"中性观察","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储"],"eventTypes":["市场动态"],"dims":{"market":86.0,"policy":74.0,"capital":22.0,"auth":72.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"部委/监管级","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性估值与外资风偏","spread":"单点/局部扩散，情绪方向：中性观察"}},{"id":"H094","eventId":"ev_single_93","eventName":"With US stocks opening cal","title":"With US stocks opening calmly after yesterday’s sharp pullback, this morning’s spotlight is on plunging…","summary":"With US stocks opening calmly after yesterday’s sharp pullback, this morning’s spotlight is on plunging oil prices, which are pulling US Treasury yields lower. #economy #markets #oil #bonds","score":64.1,"sector":"能源/大宗","sectors":["能源/大宗","宏观流动性"],"stocks":[],"region":"海外","source":"X原帖(@elerianm)","sourceType":"X原帖(镜像)","url":"https://x.com/elerianm/status/2131401652166910060","time":"12-11 22:52","hour":22,"direction":"中性观察","isOpinion":false,"policyLevel":"部委/监管级","keywords":["市场快讯"],"eventTypes":["市场动态"],"dims":{"market":82.0,"policy":74.0,"capital":22.0,"auth":76.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"部委/监管级","transmission":"经汇率与风险偏好间接传导，映射至能源/大宗、宏观流动性估值与外资风偏","spread":"单点/局部扩散，情绪方向：中性观察"}},{"id":"H057","eventId":"ev_single_56","eventName":"美国财政部：截至12月10日，美国政府距离41.1万","title":"美国财政部：截至12月10日，美国政府距离41.1万亿美元的借款上限还差5016亿美元。","summary":"美国财政部：截至12月10日，美国政府距离41.1万亿美元的借款上限还差5016亿美元。","score":63.5,"sector":"未分类","sectors":["未分类"],"stocks":[],"region":"跨市场","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://finance.sina.cn/7x24/2026-12-12/detail-inkcvikz6021952.d.html","time":"12-12 04:59","hour":4,"direction":"中性观察","isOpinion":false,"policyLevel":"部委/监管级","keywords":["市场快讯"],"eventTypes":["市场动态"],"dims":{"market":82.0,"policy":74.0,"capital":22.0,"auth":72.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"部委/监管级","transmission":"国内映射偏情绪面，关注未分类开盘承接与跨境溢价","spread":"单点/局部扩散，情绪方向：中性观察"}},{"id":"H060","eventId":"ev_single_59","eventName":"美联储官员发表评论后，美股尾盘回吐涨幅，标普500指","title":"美联储官员发表评论后，美股尾盘回吐涨幅，标普500指数最新上涨0.3%。","summary":"美联储官员发表评论后，美股尾盘回吐涨幅，标普500指数最新上涨0.3%。","score":63.5,"sector":"宏观流动性","sectors":["宏观流动性"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://finance.sina.cn/7x24/2026-12-12/detail-inkcvcaw5709125.d.html","time":"12-12 04:21","hour":4,"direction":"中性观察","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储"],"eventTypes":["市场动态"],"dims":{"market":82.0,"policy":74.0,"capital":22.0,"auth":72.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"部委/监管级","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性估值与外资风偏","spread":"单点/局部扩散，情绪方向：中性观察"}},{"id":"H061","eventId":"ev_single_60","eventName":"美联储理事库克：正就人工智能相关的网络安全风险进行定","title":"美联储理事库克：正就人工智能相关的网络安全风险进行定期沟通。","summary":"美联储理事库克：正就人工智能相关的网络安全风险进行定期沟通。","score":63.5,"sector":"宏观流动性","sectors":["宏观流动性","人工智能/算力","网安/量子"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://724.guzhang.com#aid-527542510","time":"12-12 03:58","hour":3,"direction":"偏谨慎","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储"],"eventTypes":["市场动态"],"dims":{"market":82.0,"policy":74.0,"capital":22.0,"auth":72.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"部委/监管级","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性、人工智能/算力估值与外资风偏","spread":"单点/局部扩散，情绪方向：偏谨慎"}},{"id":"H065","eventId":"ev_single_64","eventName":"美联储理事库克：非常清楚货币政策变化如何影响金融环境","title":"美联储理事库克：非常清楚货币政策变化如何影响金融环境。","summary":"美联储理事库克：非常清楚货币政策变化如何影响金融环境。","score":63.5,"sector":"宏观流动性","sectors":["宏观流动性"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://finance.sina.cn/7x24/2026-12-12/detail-inkcvccc6127937.d.html","time":"12-12 03:47","hour":3,"direction":"中性观察","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储"],"eventTypes":["市场动态"],"dims":{"market":82.0,"policy":74.0,"capital":22.0,"auth":72.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"部委/监管级","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性估值与外资风偏","spread":"单点/局部扩散，情绪方向：中性观察"}},{"id":"H066","eventId":"ev_single_65","eventName":"美联储理事库克表示，市场正基于广泛指标正常运行。","title":"美联储理事库克表示，市场正基于广泛指标正常运行。","summary":"美联储理事库克表示，市场正基于广泛指标正常运行。","score":63.5,"sector":"宏观流动性","sectors":["宏观流动性"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://724.guzhang.com#aid-527541210","time":"12-12 03:45","hour":3,"direction":"中性观察","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储"],"eventTypes":["市场动态"],"dims":{"market":82.0,"policy":74.0,"capital":22.0,"auth":72.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"部委/监管级","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性估值与外资风偏","spread":"单点/局部扩散，情绪方向：中性观察"}},{"id":"H067","eventId":"ev_single_66","eventName":"美联储理事库克：劳动力市场似乎“相当稳定”。","title":"美联储理事库克：劳动力市场似乎“相当稳定”。","summary":"美联储理事库克：劳动力市场似乎“相当稳定”。","score":63.5,"sector":"宏观流动性","sectors":["宏观流动性"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://724.guzhang.com#aid-527541010","time":"12-12 03:43","hour":3,"direction":"中性观察","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储"],"eventTypes":["市场动态"],"dims":{"market":82.0,"policy":74.0,"capital":22.0,"auth":72.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"部委/监管级","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性估值与外资风偏","spread":"单点/局部扩散，情绪方向：中性观察"}},{"id":"H070","eventId":"ev_single_69","eventName":"美联储理事沃勒表示，美国必须依靠生产率提升来实现增长","title":"美联储理事沃勒表示，美国必须依靠生产率提升来实现增长。","summary":"美联储理事沃勒表示，美国必须依靠生产率提升来实现增长。","score":63.5,"sector":"宏观流动性","sectors":["宏观流动性"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://724.guzhang.com#aid-527540410","time":"12-12 03:40","hour":3,"direction":"偏积极","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储"],"eventTypes":["市场动态"],"dims":{"market":82.0,"policy":74.0,"capital":22.0,"auth":72.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"部委/监管级","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性估值与外资风偏","spread":"单点/局部扩散，情绪方向：偏积极"}},{"id":"H071","eventId":"ev_single_70","eventName":"美联储理事沃勒：如果不在人工智能领域，商业环境听起来","title":"美联储理事沃勒：如果不在人工智能领域，商业环境听起来相当不错。","summary":"美联储理事沃勒：如果不在人工智能领域，商业环境听起来相当不错。","score":63.5,"sector":"宏观流动性","sectors":["宏观流动性","人工智能/算力"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://724.guzhang.com#aid-527540110","time":"12-12 03:38","hour":3,"direction":"中性观察","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储"],"eventTypes":["市场动态"],"dims":{"market":82.0,"policy":74.0,"capital":22.0,"auth":72.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"部委/监管级","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性、人工智能/算力估值与外资风偏","spread":"单点/局部扩散，情绪方向：中性观察"}},{"id":"H073","eventId":"ev_single_72","eventName":"美联储理事沃勒：美联储内部职能集中化工作进展顺利。","title":"美联储理事沃勒：美联储内部职能集中化工作进展顺利。","summary":"美联储理事沃勒：美联储内部职能集中化工作进展顺利。","score":63.5,"sector":"宏观流动性","sectors":["宏观流动性"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://724.guzhang.com#aid-527539710","time":"12-12 03:36","hour":3,"direction":"中性观察","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储"],"eventTypes":["市场动态"],"dims":{"market":82.0,"policy":74.0,"capital":22.0,"auth":72.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"部委/监管级","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性估值与外资风偏","spread":"单点/局部扩散，情绪方向：中性观察"}},{"id":"H074","eventId":"ev_single_73","eventName":"美联储理事沃勒表示，政府内部意见分歧意味着任何获得通","title":"美联储理事沃勒表示，政府内部意见分歧意味着任何获得通过的任命都必须来自政治光谱的中间派。","summary":"美联储理事沃勒表示，政府内部意见分歧意味着任何获得通过的任命都必须来自政治光谱的中间派。","score":63.5,"sector":"宏观流动性","sectors":["宏观流动性"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://724.guzhang.com#aid-527539510","time":"12-12 03:35","hour":3,"direction":"中性观察","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储"],"eventTypes":["市场动态"],"dims":{"market":82.0,"policy":74.0,"capital":22.0,"auth":72.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"部委/监管级","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性估值与外资风偏","spread":"单点/局部扩散，情绪方向：中性观察"}},{"id":"H075","eventId":"ev_single_74","eventName":"沃勒：选举结果与他预期的“大相径庭”，未来可能会对美","title":"沃勒：选举结果与他预期的“大相径庭”，未来可能会对美联储的任命产生影响。","summary":"沃勒：选举结果与他预期的“大相径庭”，未来可能会对美联储的任命产生影响。","score":63.5,"sector":"宏观流动性","sectors":["宏观流动性"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://724.guzhang.com#aid-527539310","time":"12-12 03:35","hour":3,"direction":"中性观察","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储"],"eventTypes":["市场动态"],"dims":{"market":82.0,"policy":74.0,"capital":22.0,"auth":72.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"部委/监管级","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性估值与外资风偏","spread":"单点/局部扩散，情绪方向：中性观察"}},{"id":"H076","eventId":"ev_single_75","eventName":"美联储理事沃勒表示，新资本规则体现了常识性方法。","title":"美联储理事沃勒表示，新资本规则体现了常识性方法。","summary":"美联储理事沃勒表示，新资本规则体现了常识性方法。","score":63.5,"sector":"宏观流动性","sectors":["宏观流动性"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://724.guzhang.com#aid-527539210","time":"12-12 03:34","hour":3,"direction":"中性观察","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储"],"eventTypes":["市场动态"],"dims":{"market":82.0,"policy":74.0,"capital":22.0,"auth":72.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"部委/监管级","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性估值与外资风偏","spread":"单点/局部扩散，情绪方向：中性观察"}},{"id":"H078","eventId":"ev_single_77","eventName":"美联储理事沃勒表示，最大的担忧在于受监管银行在人工智","title":"美联储理事沃勒表示，最大的担忧在于受监管银行在人工智能热潮及融资方面的风险敞口。","summary":"美联储理事沃勒表示，最大的担忧在于受监管银行在人工智能热潮及融资方面的风险敞口。","score":63.5,"sector":"宏观流动性","sectors":["宏观流动性","人工智能/算力"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://finance.sina.cn/7x24/2026-12-12/detail-inkcvcat3164787.d.html","time":"12-12 03:26","hour":3,"direction":"偏谨慎","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储"],"eventTypes":["市场动态"],"dims":{"market":82.0,"policy":74.0,"capital":22.0,"auth":72.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"部委/监管级","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性、人工智能/算力估值与外资风偏","spread":"单点/局部扩散，情绪方向：偏谨慎"}},{"id":"H079","eventId":"ev_single_78","eventName":"美联储理事沃勒：各国对央行数字货币（CBDC）的兴趣","title":"美联储理事沃勒：各国对央行数字货币（CBDC）的兴趣已减弱，许多国家不再认真探索这一想法。 去中心化金融倡导者已经意识到，他们无法回避依赖信任和治理规则的机构框架。","summary":"美联储理事沃勒：各国对央行数字货币（CBDC）的兴趣已减弱，许多国家不再认真探索这一想法。 去中心化金融倡导者已经意识到，他们无法回避依赖信任和治理规则的机构框架。","score":63.5,"sector":"宏观流动性","sectors":["宏观流动性"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://wallstreetcn.com/livenews/3214290","time":"12-12 03:25","hour":3,"direction":"中性观察","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储"],"eventTypes":["市场动态"],"dims":{"market":82.0,"policy":74.0,"capital":22.0,"auth":72.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"部委/监管级","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性估值与外资风偏","spread":"单点/局部扩散，情绪方向：中性观察"}},{"id":"H080","eventId":"ev_single_79","eventName":"美联储理事沃勒表示，如果人工智能领域通过股票或企业债","title":"美联储理事沃勒表示，如果人工智能领域通过股票或企业债券出现回调，这并无大碍，且由此产生的损失是资本主义的一部分。","summary":"美联储理事沃勒表示，如果人工智能领域通过股票或企业债券出现回调，这并无大碍，且由此产生的损失是资本主义的一部分。","score":63.5,"sector":"宏观流动性","sectors":["宏观流动性","人工智能/算力"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://finance.sina.cn/7x24/2026-12-12/detail-inkcvcaz4706053.d.html","time":"12-12 03:25","hour":3,"direction":"中性观察","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储"],"eventTypes":["市场动态"],"dims":{"market":82.0,"policy":74.0,"capital":22.0,"auth":72.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"部委/监管级","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性、人工智能/算力估值与外资风偏","spread":"单点/局部扩散，情绪方向：中性观察"}},{"id":"H081","eventId":"ev_single_80","eventName":"美联储理事沃勒：网络安全风险是所有人最关注的问题。","title":"美联储理事沃勒：网络安全风险是所有人最关注的问题。","summary":"美联储理事沃勒：网络安全风险是所有人最关注的问题。","score":63.5,"sector":"宏观流动性","sectors":["宏观流动性","网安/量子"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://wallstreetcn.com/livenews/3214288","time":"12-12 03:23","hour":3,"direction":"偏谨慎","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储"],"eventTypes":["市场动态"],"dims":{"market":82.0,"policy":74.0,"capital":22.0,"auth":72.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"部委/监管级","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性、网安/量子估值与外资风偏","spread":"单点/局部扩散，情绪方向：偏谨慎"}},{"id":"H082","eventId":"ev_single_81","eventName":"美联储理事沃勒表示，各国对央行数字货币（CBDC）的","title":"美联储理事沃勒表示，各国对央行数字货币（CBDC）的兴趣已减弱，许多国家不再认真探索这一想法。","summary":"美联储理事沃勒表示，各国对央行数字货币（CBDC）的兴趣已减弱，许多国家不再认真探索这一想法。","score":63.5,"sector":"宏观流动性","sectors":["宏观流动性"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://724.guzhang.com#aid-527537410","time":"12-12 03:22","hour":3,"direction":"中性观察","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储"],"eventTypes":["市场动态"],"dims":{"market":82.0,"policy":74.0,"capital":22.0,"auth":72.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"部委/监管级","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性估值与外资风偏","spread":"单点/局部扩散，情绪方向：中性观察"}},{"id":"H083","eventId":"ev_single_82","eventName":"沃勒：美联储在应对网络风险方面“正在采取行动”。","title":"沃勒：美联储在应对网络风险方面“正在采取行动”。","summary":"沃勒：美联储在应对网络风险方面“正在采取行动”。","score":63.5,"sector":"宏观流动性","sectors":["宏观流动性"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://724.guzhang.com#aid-527537110","time":"12-12 03:21","hour":3,"direction":"偏谨慎","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储"],"eventTypes":["市场动态"],"dims":{"market":82.0,"policy":74.0,"capital":22.0,"auth":72.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"部委/监管级","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性估值与外资风偏","spread":"单点/局部扩散，情绪方向：偏谨慎"}},{"id":"H086","eventId":"ev_single_85","eventName":"美联储理事沃勒表示，他确实收到了美国总统特朗普发来的","title":"美联储理事沃勒表示，他确实收到了美国总统特朗普发来的电子邮件，并称自己“阅读后便将其删除”。","summary":"美联储理事沃勒表示，他确实收到了美国总统特朗普发来的电子邮件，并称自己“阅读后便将其删除”。","score":63.5,"sector":"宏观流动性","sectors":["宏观流动性"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://finance.sina.cn/7x24/2026-12-12/detail-inkcvcat3161086.d.html","time":"12-12 03:16","hour":3,"direction":"中性观察","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储"],"eventTypes":["市场动态"],"dims":{"market":82.0,"policy":74.0,"capital":22.0,"auth":72.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"部委/监管级","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性估值与外资风偏","spread":"单点/局部扩散，情绪方向：中性观察"}},{"id":"H087","eventId":"ev_single_86","eventName":"美联储理事沃勒：不能假设未来不会出现更多供给冲击。","title":"美联储理事沃勒：不能假设未来不会出现更多供给冲击。","summary":"美联储理事沃勒：不能假设未来不会出现更多供给冲击。","score":63.5,"sector":"宏观流动性","sectors":["宏观流动性"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://finance.sina.cn/7x24/2026-12-12/detail-inkcvcat3160796.d.html","time":"12-12 03:15","hour":3,"direction":"中性观察","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储"],"eventTypes":["市场动态"],"dims":{"market":82.0,"policy":74.0,"capital":22.0,"auth":72.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"部委/监管级","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性估值与外资风偏","spread":"单点/局部扩散，情绪方向：中性观察"}},{"id":"H088","eventId":"ev_single_87","eventName":"美联储理事库克：对于AI稳定性的考量包括网络风险。","title":"美联储理事库克：对于AI稳定性的考量包括网络风险。","summary":"美联储理事库克：对于AI稳定性的考量包括网络风险。","score":63.5,"sector":"宏观流动性","sectors":["宏观流动性","人工智能/算力"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://wallstreetcn.com/livenews/3214286","time":"12-12 03:15","hour":3,"direction":"偏谨慎","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储"],"eventTypes":["市场动态"],"dims":{"market":82.0,"policy":74.0,"capital":22.0,"auth":72.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"部委/监管级","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性、人工智能/算力估值与外资风偏","spread":"单点/局部扩散，情绪方向：偏谨慎"}},{"id":"H089","eventId":"ev_single_88","eventName":"美联储理事库克表示，金融体系在市场波动中保持韧性。","title":"美联储理事库克表示，金融体系在市场波动中保持韧性。","summary":"美联储理事库克表示，金融体系在市场波动中保持韧性。","score":63.5,"sector":"宏观流动性","sectors":["宏观流动性"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://finance.sina.cn/7x24/2026-12-12/detail-inkcvcat3160710.d.html","time":"12-12 03:15","hour":3,"direction":"中性观察","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储"],"eventTypes":["市场动态"],"dims":{"market":82.0,"policy":74.0,"capital":22.0,"auth":72.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"部委/监管级","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性估值与外资风偏","spread":"单点/局部扩散，情绪方向：中性观察"}},{"id":"H090","eventId":"ev_single_89","eventName":"美联储理事库克：金融韧性与强劲的家庭和企业资产负债表","title":"美联储理事库克：金融韧性与强劲的家庭和企业资产负债表挂钩。","summary":"美联储理事库克：金融韧性与强劲的家庭和企业资产负债表挂钩。","score":63.5,"sector":"宏观流动性","sectors":["宏观流动性"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://finance.sina.cn/7x24/2026-12-12/detail-inkcvccc6116517.d.html","time":"12-12 03:15","hour":3,"direction":"中性观察","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储"],"eventTypes":["市场动态"],"dims":{"market":82.0,"policy":74.0,"capital":22.0,"auth":72.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"部委/监管级","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性估值与外资风偏","spread":"单点/局部扩散，情绪方向：中性观察"}},{"id":"H091","eventId":"ev_single_90","eventName":"美联储理事库克：人工智能稳定性考量因素包括基础设施建","title":"美联储理事库克：人工智能稳定性考量因素包括基础设施建设及网络安全风险。","summary":"美联储理事库克：人工智能稳定性考量因素包括基础设施建设及网络安全风险。","score":63.5,"sector":"宏观流动性","sectors":["宏观流动性","人工智能/算力","网安/量子"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://finance.sina.cn/7x24/2026-12-12/detail-inkcvccc6116451.d.html","time":"12-12 03:15","hour":3,"direction":"偏谨慎","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储"],"eventTypes":["市场动态"],"dims":{"market":82.0,"policy":74.0,"capital":22.0,"auth":72.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"部委/监管级","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性、人工智能/算力估值与外资风偏","spread":"单点/局部扩散，情绪方向：偏谨慎"}},{"id":"H099","eventId":"ev_single_98","eventName":"美联储理事库克的律师：白宫尚未提供证据。","title":"美联储理事库克的律师：白宫尚未提供证据。","summary":"美联储理事库克的律师：白宫尚未提供证据。","score":63.5,"sector":"宏观流动性","sectors":["宏观流动性"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://724.guzhang.com#aid-527525810","time":"12-12 00:14","hour":0,"direction":"中性观察","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储"],"eventTypes":["市场动态"],"dims":{"market":82.0,"policy":74.0,"capital":22.0,"auth":72.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"部委/监管级","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性估值与外资风偏","spread":"单点/局部扩散，情绪方向：中性观察"}},{"id":"H100","eventId":"ev_single_99","eventName":"美联储理事库克的律师表示，如果程序公平，库克将参与。","title":"美联储理事库克的律师表示，如果程序公平，库克将参与。","summary":"美联储理事库克的律师表示，如果程序公平，库克将参与。","score":63.5,"sector":"宏观流动性","sectors":["宏观流动性"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://724.guzhang.com#aid-527525610","time":"12-12 00:12","hour":0,"direction":"中性观察","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储"],"eventTypes":["市场动态"],"dims":{"market":82.0,"policy":74.0,"capital":22.0,"auth":72.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"部委/监管级","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性估值与外资风偏","spread":"单点/局部扩散，情绪方向：中性观察"}},{"id":"H101","eventId":"ev_single_100","eventName":"美联储巴尔金：除AI建设领域外，未见过热迹象。","title":"美联储巴尔金：除AI建设领域外，未见过热迹象。","summary":"美联储巴尔金：除AI建设领域外，未见过热迹象。","score":63.5,"sector":"宏观流动性","sectors":["宏观流动性","人工智能/算力"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://724.guzhang.com#aid-527524910","time":"12-12 00:04","hour":0,"direction":"中性观察","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储"],"eventTypes":["市场动态"],"dims":{"market":82.0,"policy":74.0,"capital":22.0,"auth":72.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"部委/监管级","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性、人工智能/算力估值与外资风偏","spread":"单点/局部扩散，情绪方向：中性观察"}},{"id":"H103","eventId":"ev_single_102","eventName":"美联储巴尔金：股市下跌的关键问题在于其如何影响消费支","title":"美联储巴尔金：股市下跌的关键问题在于其如何影响消费支出和投资等实际变量。","summary":"美联储巴尔金：股市下跌的关键问题在于其如何影响消费支出和投资等实际变量。","score":63.5,"sector":"宏观流动性","sectors":["宏观流动性","消费/零售"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://724.guzhang.com#aid-527524310","time":"12-12 00:01","hour":0,"direction":"中性观察","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储"],"eventTypes":["市场动态"],"dims":{"market":82.0,"policy":74.0,"capital":22.0,"auth":72.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"部委/监管级","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性、消费/零售估值与外资风偏","spread":"单点/局部扩散，情绪方向：中性观察"}},{"id":"H104","eventId":"ev_single_103","eventName":"美联储巴尔金：美联储必须从“大局”看待市场状况，而不","title":"美联储巴尔金：美联储必须从“大局”看待市场状况，而不是关注每日的波动。","summary":"美联储巴尔金：美联储必须从“大局”看待市场状况，而不是关注每日的波动。","score":63.5,"sector":"宏观流动性","sectors":["宏观流动性"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://finance.sina.cn/7x24/2026-12-12/detail-inkcuspa5875301.d.html","time":"12-12 00:01","hour":0,"direction":"中性观察","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储"],"eventTypes":["市场动态"],"dims":{"market":82.0,"policy":74.0,"capital":22.0,"auth":72.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"部委/监管级","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性估值与外资风偏","spread":"单点/局部扩散，情绪方向：中性观察"}},{"id":"H106","eventId":"ev_single_105","eventName":"美联储巴尔金：企业正面临普遍的价格压力，并决心将其转","title":"美联储巴尔金：企业正面临普遍的价格压力，并决心将其转嫁出去。","summary":"美联储巴尔金：企业正面临普遍的价格压力，并决心将其转嫁出去。","score":63.5,"sector":"宏观流动性","sectors":["宏观流动性"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://724.guzhang.com#aid-527523910","time":"12-12 00:00","hour":0,"direction":"中性观察","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储"],"eventTypes":["市场动态"],"dims":{"market":82.0,"policy":74.0,"capital":22.0,"auth":72.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"部委/监管级","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性估值与外资风偏","spread":"单点/局部扩散，情绪方向：中性观察"}},{"id":"H108","eventId":"ev_single_107","eventName":"美联储巴尔金表示，他预计这一趋势将在今年第一季度对物","title":"美联储巴尔金表示，他预计这一趋势将在今年第一季度对物价产生显著影响。","summary":"美联储巴尔金表示，他预计这一趋势将在今年第一季度对物价产生显著影响。","score":63.5,"sector":"宏观流动性","sectors":["宏观流动性"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://724.guzhang.com#aid-527523710","time":"12-12 00:00","hour":0,"direction":"中性观察","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储"],"eventTypes":["市场动态"],"dims":{"market":82.0,"policy":74.0,"capital":22.0,"auth":72.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"部委/监管级","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性估值与外资风偏","spread":"单点/局部扩散，情绪方向：中性观察"}},{"id":"H114","eventId":"ev_single_113","eventName":"美联储巴尔金：2027年劳动力市场料难出现回落。","title":"美联储巴尔金：2027年劳动力市场料难出现回落。","summary":"美联储巴尔金：2027年劳动力市场料难出现回落。","score":63.5,"sector":"宏观流动性","sectors":["宏观流动性"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://724.guzhang.com#aid-527521210","time":"12-11 23:28","hour":23,"direction":"中性观察","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储"],"eventTypes":["市场动态"],"dims":{"market":82.0,"policy":74.0,"capital":22.0,"auth":72.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"部委/监管级","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性估值与外资风偏","spread":"单点/局部扩散，情绪方向：中性观察"}},{"id":"H117","eventId":"ev_single_116","eventName":"美联储巴尔金表示，人工智能劳动力转型的关键问题在于转","title":"美联储巴尔金表示，人工智能劳动力转型的关键问题在于转型速度有多快，以及岗位与技能之间的错配程度有多大。","summary":"美联储巴尔金表示，人工智能劳动力转型的关键问题在于转型速度有多快，以及岗位与技能之间的错配程度有多大。","score":63.5,"sector":"宏观流动性","sectors":["宏观流动性","人工智能/算力"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://finance.sina.cn/7x24/2026-12-11/detail-inkcuspi6278194.d.html","time":"12-11 23:21","hour":23,"direction":"中性观察","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储"],"eventTypes":["市场动态"],"dims":{"market":82.0,"policy":74.0,"capital":22.0,"auth":72.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"部委/监管级","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性、人工智能/算力估值与外资风偏","spread":"单点/局部扩散，情绪方向：中性观察"}},{"id":"H119","eventId":"ev_single_118","eventName":"美联储巴尔金：人工智能将对劳动力市场产生变革性影响，","title":"美联储巴尔金：人工智能将对劳动力市场产生变革性影响，但迄今为止其影响仍局限于特定职业。","summary":"美联储巴尔金：人工智能将对劳动力市场产生变革性影响，但迄今为止其影响仍局限于特定职业。","score":63.5,"sector":"宏观流动性","sectors":["宏观流动性","人工智能/算力"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://finance.sina.cn/7x24/2026-12-11/detail-inkcuspa5859119.d.html","time":"12-11 23:21","hour":23,"direction":"中性观察","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储"],"eventTypes":["市场动态"],"dims":{"market":82.0,"policy":74.0,"capital":22.0,"auth":72.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"部委/监管级","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性、人工智能/算力估值与外资风偏","spread":"单点/局部扩散，情绪方向：中性观察"}},{"id":"H120","eventId":"ev_single_119","eventName":"美联储巴尔金：雇主目前认为劳动力市场处于平衡状态。","title":"美联储巴尔金：雇主目前认为劳动力市场处于平衡状态。","summary":"美联储巴尔金：雇主目前认为劳动力市场处于平衡状态。","score":63.5,"sector":"宏观流动性","sectors":["宏观流动性"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://724.guzhang.com#aid-527519810","time":"12-11 23:20","hour":23,"direction":"中性观察","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储"],"eventTypes":["市场动态"],"dims":{"market":82.0,"policy":74.0,"capital":22.0,"auth":72.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"部委/监管级","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性估值与外资风偏","spread":"单点/局部扩散，情绪方向：中性观察"}},{"id":"H122","eventId":"ev_single_121","eventName":"美联储巴尔金：劳动力市场“反常”，劳动力规模未见增长","title":"美联储巴尔金：劳动力市场“反常”，劳动力规模未见增长。","summary":"美联储巴尔金：劳动力市场“反常”，劳动力规模未见增长。","score":63.5,"sector":"宏观流动性","sectors":["宏观流动性"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://724.guzhang.com#aid-527519510","time":"12-11 23:20","hour":23,"direction":"偏积极","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储"],"eventTypes":["市场动态"],"dims":{"market":82.0,"policy":74.0,"capital":22.0,"auth":72.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"部委/监管级","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性估值与外资风偏","spread":"单点/局部扩散，情绪方向：偏积极"}},{"id":"H124","eventId":"ev_single_123","eventName":"美联储巴尔金：消费者支出仍保持活跃，人们有工作，工资","title":"美联储巴尔金：消费者支出仍保持活跃，人们有工作，工资持平至上升。","summary":"美联储巴尔金：消费者支出仍保持活跃，人们有工作，工资持平至上升。","score":63.5,"sector":"宏观流动性","sectors":["宏观流动性","消费/零售"],"stocks":[],"region":"海外","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://724.guzhang.com#aid-527518510","time":"12-11 23:14","hour":23,"direction":"中性观察","isOpinion":false,"policyLevel":"部委/监管级","keywords":["美联储"],"eventTypes":["市场动态"],"dims":{"market":82.0,"policy":74.0,"capital":22.0,"auth":72.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"部委/监管级","transmission":"经汇率与风险偏好间接传导，映射至宏观流动性、消费/零售估值与外资风偏","spread":"单点/局部扩散，情绪方向：中性观察"}},{"id":"H097","eventId":"ev_single_96","eventName":"美国商务部工业安全局就量子技术、半导体许可规则征求公","title":"美国商务部工业安全局就量子技术、半导体许可规则征求公众意见，正对部分量子技术及半导体实施许可管理","summary":"美国商务部工业安全局就量子技术、半导体许可规则征求公众意见，正对部分量子技术及半导体实施许可管理。","score":63.0,"sector":"半导体/芯片","sectors":["半导体/芯片","网安/量子"],"stocks":[],"region":"跨市场","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://api3.cls.cn/share/article/2560321?os=web&sv=8.7.9&app=CailianpressWeb","time":"12-12 03:07","hour":3,"direction":"中性观察","isOpinion":false,"policyLevel":"部委/监管级","keywords":["市场快讯"],"eventTypes":["市场动态"],"dims":{"market":68.0,"policy":76.0,"capital":28.0,"auth":88.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"部委/监管级","transmission":"国内映射偏情绪面，关注半导体/芯片、网安/量子开盘承接与跨境溢价","spread":"单点/局部扩散，情绪方向：中性观察"}},{"id":"H015","eventId":"ev_single_14","eventName":"美国国务院表示，美国正关注塞尔维亚军工厂爆炸事件，并","title":"美国国务院表示，美国正关注塞尔维亚军工厂爆炸事件，并准备提供帮助。","summary":"美国国务院表示，美国正关注塞尔维亚军工厂爆炸事件，并准备提供帮助。","score":59.2,"sector":"新能源/制造","sectors":["新能源/制造"],"stocks":[],"region":"国内","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://724.guzhang.com#aid-527587010","time":"12-12 21:36","hour":21,"direction":"偏谨慎","isOpinion":false,"policyLevel":"顶层（中央/国务院）","keywords":["风险事件"],"eventTypes":["风险事件"],"dims":{"market":57.0,"policy":92.0,"capital":22.0,"auth":72.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"风险事件","transmission":"直接作用于国内新能源/制造政策预期与资金定价","spread":"单点/局部扩散，情绪方向：偏谨慎"}},{"id":"H010","eventId":"ev_single_9","eventName":"中信证券政策研究首席分析师于翔：宏观政策重心转向提质","title":"中信证券政策研究首席分析师于翔：宏观政策重心转向提质增效 扩内需与稳就业协同发力","summary":"12月9日至10日，中央经济工作会议在北京举行，对2027年经济工作作出部署。中信证券政策研究首席分析师于翔日前在接受记者专访时表示，明年宏观政策总量将保持基本稳定，重心转向提质增效与结构优化。本次会议将扩大内需与就业优先并列，摆在突出位置。在他看来，稳就业、促增收和完善社会保障，是培育长效内需潜能的重要着力点。对于资本市场，他认为，短期可关注稳市工具的实际使用情况，中长期则要看投融资综合改革进展。（中证报）","score":59.0,"sector":"未分类","sectors":["未分类"],"stocks":["中信证券(600030)"],"region":"国内","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://724.guzhang.com#aid-527561910","time":"12-12 09:15","hour":9,"direction":"偏积极","isOpinion":true,"policyLevel":"顶层（中央/国务院）","keywords":["稳市","扩大内需","稳市政策"],"eventTypes":["稳市政策"],"dims":{"market":82.0,"policy":94.0,"capital":22.0,"auth":72.0},"impact":{"signal":"三级结构性信号（局部跟踪） · 机构观点已降权","driver":"稳市政策","transmission":"直接作用于国内未分类政策预期与资金定价","spread":"单点/局部扩散，情绪方向：偏积极"}},{"id":"H026","eventId":"ev_mofcom_consume","eventName":"商务部与泛消费扩内需主线","title":"商务部新闻发言人就约谈通用汽车等美国车企有关问题答记者问","summary":"商务部新闻发言人：部分企业既在中美汽车合作中受益，又作出不利于汽车领域合作的表态。近日，商务部约谈了通用汽车等美国车企，了解相关法案具体情况，提醒有关企业不要做有损中美经贸关系稳定的事，共同维护全球汽车产业链供应链稳定。中方敦促美方尊重市场经济规律，停止泛化国家安全概念，停止将经贸问题政治化、武器化，为中美经贸合作创造良好环境。中方将密切关注事态后续发展，必要时将采取措施坚决维护中国企业正当合法权益。","score":58.7,"sector":"新能源汽车/智驾","sectors":["新能源汽车/智驾"],"stocks":[],"region":"国内","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://www.cnstock.com/commonDetail/842057","time":"12-12 18:28","hour":18,"direction":"中性观察","isOpinion":false,"policyLevel":"部委/监管级","keywords":["市场快讯"],"eventTypes":["市场动态"],"dims":{"market":52.0,"policy":74.0,"capital":28.0,"auth":100.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"部委/监管级","transmission":"直接作用于国内新能源汽车/智驾政策预期与资金定价","spread":"单点/局部扩散，情绪方向：中性观察"}},{"id":"H069","eventId":"ev_single_68","eventName":"安心支付被央行注销支付牌照","title":"安心支付被央行注销支付牌照","summary":"12月11日，央行官网信息显示，北京安心支付有限公司（简称安心支付）支付牌照已于日前被正式注销，成为年内第13家被注销牌照的支付机构。天眼查显示，安心支付实际控制人为民生置业有限公司，后者由中国民生银行股份有限公司工会委员会100%持股。（中国基金报）","score":57.7,"sector":"金融","sectors":["金融"],"stocks":[],"region":"国内","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://www.gelonghui.com/live/2807614","time":"12-12 17:39","hour":17,"direction":"中性观察","isOpinion":false,"policyLevel":"部委/监管级","keywords":["市场快讯"],"eventTypes":["市场动态"],"dims":{"market":52.0,"policy":76.0,"capital":28.0,"auth":90.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"部委/监管级","transmission":"直接作用于国内金融政策预期与资金定价","spread":"单点/局部扩散，情绪方向：中性观察"}},{"id":"H129","eventId":"ev_oil","eventName":"中东与俄乌预期冲击原油暴跌","title":"受中东局势缓和预期与IEA下调全球石油需求预测催化，WTI与布伦特原油周五暴跌约5%-6%，有效","summary":"受中东局势缓和预期与IEA下调全球石油需求预测催化，WTI与布伦特原油周五暴跌约5%-6%，有效缓解短期通胀焦虑并助力美股自周四大跌中企稳反弹。","score":57.3,"sector":"能源/大宗","sectors":["能源/大宗"],"stocks":[],"region":"海外","source":"媒体转述(@ReutersBiz)","sourceType":"媒体转述(非X原帖)","url":"","time":"2026-12-11","hour":9,"direction":"偏谨慎","isOpinion":false,"policyLevel":"无明确政策层级","keywords":["市场快讯"],"eventTypes":["市场动态"],"dims":{"market":46.0,"policy":28.0,"capital":76.0,"auth":88.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"无明确政策层级","transmission":"经汇率与风险偏好间接传导，映射至能源/大宗估值与外资风偏","spread":"跨源共振（同事件多渠道报道），情绪方向：偏谨慎"}},{"id":"H037","eventId":"ev_single_36","eventName":"“机构间缺乏信任”，外媒：乌克兰央行行长安德烈·皮什","title":"“机构间缺乏信任”，外媒：乌克兰央行行长安德烈·皮什尼宣布决定辞职","summary":"综合乌克兰《基辅独立报》等媒体10日报道，乌克兰国家银行(央行)行长安德烈·皮什尼决定辞职，原因与国家机构间“缺乏信任”有关。据乌媒报道，皮什尼10日在社交平台上发帖称，“任何任期迟早都会结束。我已作出相关决定，且向乌克兰总统递交了辞呈（于12月22日生效）。我已准备好按法律规定向议会进行汇报”。皮什尼还在帖子中公开了辞呈内容，其中提到自己的辞职理由、任职期间乌克兰国家银行取得的成绩等。","score":57.2,"sector":"金融","sectors":["金融"],"stocks":[],"region":"国内","source":"股涨吧724","sourceType":"国内/官方信源","url":"https://wallstreetcn.com/livenews/3214408","time":"12-12 20:56","hour":20,"direction":"中性观察","isOpinion":false,"policyLevel":"部委/监管级","keywords":["市场快讯"],"eventTypes":["市场动态"],"dims":{"market":52.0,"policy":74.0,"capital":28.0,"auth":90.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"部委/监管级","transmission":"直接作用于国内金融政策预期与资金定价","spread":"单点/局部扩散，情绪方向：中性观察"}},{"id":"H130","eventId":"ev_semi_ai","eventName":"AI基建融资分化与英伟达波动","title":"彭博等报道AI新兴云厂商Nscale因资金紧张暂停西弗吉尼亚州面向Anthropic的数据中心建","summary":"彭博等报道AI新兴云厂商Nscale因资金紧张暂停西弗吉尼亚州面向Anthropic的数据中心建设，且得州大批拟建数据中心缺乏签约客户，加剧华尔街对AI基建融资挤压的担忧。","score":55.3,"sector":"半导体/芯片","sectors":["半导体/芯片","人工智能/算力","地产/基建"],"stocks":["Nscale"],"region":"海外","source":"媒体转述(@Bloomberg)","sourceType":"媒体转述(非X原帖)","url":"","time":"2026-12-11","hour":9,"direction":"中性观察","isOpinion":false,"policyLevel":"无明确政策层级","keywords":["Nscale"],"eventTypes":["市场动态"],"dims":{"market":46.0,"policy":22.0,"capital":76.0,"auth":88.0},"impact":{"signal":"三级结构性信号（局部跟踪）","driver":"无明确政策层级","transmission":"经汇率与风险偏好间接传导，映射至半导体/芯片、人工智能/算力估值与外资风偏","spread":"跨源共振（同事件多渠道报道），情绪方向：中性观察"}}],"pulse":{"quotes":[{"code":"000001","name":"上证","price":3629.1,"change_pct":-0.65},{"code":"399006","name":"创业板","price":2316.96,"change_pct":-0.96},{"code":"000688","name":"科创50","price":1347.97,"change_pct":-2.82},{"code":"SPX","name":"标普500","price":7066.17,"change_pct":0.28},{"code":"NDX","name":"纳指","price":23587.96,"change_pct":1.09},{"code":"CL00Y","name":"原油","price":76.95,"change_pct":-6.06},{"code":"VIX","name":"VIX","price":23.25,"change_pct":-11.36},{"code":"US10Y","name":"美债10Y","price":4.88,"change_pct":-0.93},{"code":"BTC","name":"BTC","price":48147.51,"change_pct":2.59}],"tradeDate":"2026-12-11","turnoverYi":17142.1,"up":2872,"down":2252,"mainNetYi":-229.2,"zt":57,"dt":6,"sealRate":79.2,"maxBoard":5,"prevZtAvgPct":2.19,"prevZtWinRate":61.0,"promoOverall":{"hit":15,"total":59,"rate":25.4},"instTop3":[{"code":"603991","name":"领先股份","change_pct":10.0,"buy_times":4,"sell_times":0,"net_buy_yi":2.61},{"code":"688785","name":"恒运昌","change_pct":8.89,"buy_times":2,"sell_times":0,"net_buy_yi":2.1},{"code":"301583","name":"托伦斯","change_pct":1.96,"buy_times":4,"sell_times":1,"net_buy_yi":1.59}]},"live":{"fast_interval_sec":180,"deep_interval_sec":1800,"last_fast_at":"2026-12-12 22:27:05","last_fast_duration":"—","last_fast_status":"已从本地缓存启动","last_deep_at":"","deep_running":false,"fast_count":0}};
+let META = APP_STATE.meta;
+let SOURCES = APP_STATE.sources;
+let WATCHLIST = APP_STATE.watchlist;
+let HISTORY_ANALOGS = APP_STATE.history;
+let DATA = APP_STATE.data;
+let PULSE = APP_STATE.pulse || {};
+
+const SECTOR_COLORS = {
+  "金融": { fg: "#BF3A2F", bg: "#FDF2F1", bd: "#F3D1CE" },
+  "宏观流动性": { fg: "#1F5FD0", bg: "#EFF4FF", bd: "#CFE0FC" },
+  "人工智能/算力": { fg: "#2C5282", bg: "#EDF2F7", bd: "#CBD5E0" },
+  "半导体/芯片": { fg: "#0F766E", bg: "#EEF9F8", bd: "#C4EAE6" },
+  "消费/零售": { fg: "#B45309", bg: "#FEF6E7", bd: "#F3DEC0" },
+  "国企改革": { fg: "#9A3412", bg: "#FDF3EE", bd: "#F2D5C8" },
+  "地产/基建": { fg: "#6D4C41", bg: "#F6F1EF", bd: "#E2D5D0" },
+  "能源/大宗": { fg: "#3F6212", bg: "#F2F7EC", bd: "#D5E4C3" },
+  "网安/量子": { fg: "#4338CA", bg: "#F0F1FE", bd: "#D4D7FA" },
+  "农业/民生": { fg: "#1E7B4F", bg: "#EDF8F2", bd: "#CBEAD9" },
+  "医药/前沿": { fg: "#0E7490", bg: "#EEF8FA", bd: "#C7E6EE" },
+  "新能源/制造": { fg: "#475569", bg: "#F1F5F9", bd: "#D8E0EA" },
+  "未分类": { fg: "#525866", bg: "#F3F4F6", bd: "#D9DDE3" }
+};
+
+function getSectorStyle(sec) { return SECTOR_COLORS[sec] || SECTOR_COLORS["未分类"]; }
+function esc(s) { return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
+function sectorChipHtml(sec) {
+  const st = getSectorStyle(sec);
+  return '<span class="sec-chip" style="color:'+st.fg+';background:'+st.bg+';border-color:'+st.bd+';"><span class="sec-dot" style="background:'+st.fg+';"></span>'+esc(sec)+'</span>';
+}
+
+let EVENT_MAP = {};
+let MERGED_EVENTS = [];
+
+function rebuildIndexes() {
+  EVENT_MAP = {};
+  DATA.forEach(function(item) {
+    if (!EVENT_MAP[item.eventId]) EVENT_MAP[item.eventId] = [];
+    EVENT_MAP[item.eventId].push(item);
+  });
+  Object.keys(EVENT_MAP).forEach(function(eid) {
+    EVENT_MAP[eid].sort(function(a, b) { return b.score - a.score; });
+  });
+  MERGED_EVENTS = Object.keys(EVENT_MAP).map(function(eid) {
+    const grp = EVENT_MAP[eid];
+    return Object.assign({}, grp[0], { siblingCount: grp.length });
+  }).sort(function(a, b) { return b.score - a.score; });
+}
+
+const state = { q:"", sources:new Set(), sector:"ALL", scoreTier:"ALL", merged:true, page:1, pageSize:30 };
+
+function renderTopBar() {
+  document.getElementById("topMeta").innerHTML = [
+    '<span class="meta-pill">' + esc(META.date) + ' · ' + esc(META.tradeNote) + '</span>',
+    '<span class="meta-pill online">源在线 ' + META.onlineSources + '/' + META.totalSources + '</span>',
+    '<span class="meta-pill">情绪 ' + esc(META.sentiment) + '</span>',
+    '<span class="meta-pill">' + esc(META.vix) + '</span>'
+  ].join("");
+}
+
+function renderPulse() {
+  const qs = (PULSE.quotes || []).map(function(q) {
+    const chg = Number(q.change_pct || 0);
+    const cls = chg > 0 ? "pq-up" : (chg < 0 ? "pq-dn" : "pq-fl");
+    const px = q.code === "US10Y" ? Number(q.price).toFixed(2) + "%" : (Number(q.price) >= 1000 ? Number(q.price).toLocaleString("en-US", {maximumFractionDigits:2}) : Number(q.price).toFixed(2));
+    return '<span class="pq-item"><span class="pq-name">' + esc(q.name) + '</span><span class="' + cls + '">' + esc(px) + ' (' + (chg >= 0 ? "+" : "") + chg.toFixed(2) + '%)</span></span>';
+  }).join("");
+  const relayParts = [];
+  if (PULSE.turnoverYi) relayParts.push('<span>成交 <strong>' + Number(PULSE.turnoverYi).toLocaleString("en-US", {maximumFractionDigits:0}) + '亿</strong></span>');
+  if (PULSE.zt || PULSE.dt) relayParts.push('<span>涨停 <strong class="pq-up">' + PULSE.zt + '</strong>/跌停 <strong class="pq-dn">' + PULSE.dt + '</strong>(封板 ' + PULSE.sealRate + '%)</span>');
+  if (PULSE.prevZtAvgPct != null) {
+    const cls = PULSE.prevZtAvgPct >= 0 ? "pq-up" : "pq-dn";
+    relayParts.push('<span>昨涨停均溢价 <strong class="' + cls + '">' + (PULSE.prevZtAvgPct >= 0 ? "+" : "") + Number(PULSE.prevZtAvgPct).toFixed(2) + '%</strong>(红盘 ' + PULSE.prevZtWinRate + '%)</span>');
+  }
+  if (PULSE.promoOverall && PULSE.promoOverall.rate != null) {
+    relayParts.push('<span>连板总晋级 <strong>' + PULSE.promoOverall.rate + '%</strong></span>');
+  }
+  document.getElementById("pulseStrip").innerHTML =
+    '<div class="pulse-quotes">' + (qs || '<span class="pq-name">行情加载中…</span>') + '</div>'
+    + '<div class="pulse-relay">' + relayParts.join("") + '</div>';
+}
+
+function renderKpis() {
+  const kpis = [
+    { label: "原始条目", val: Number(META.rawCount || 0).toLocaleString(), sub: "含全网多源及媒体转述", cls: "" },
+    { label: "过滤后", val: Number(META.filteredCount || 0).toLocaleString(), sub: "24h财经有效池", cls: "" },
+    { label: "热点数", val: String(META.hotspotCount), sub: "入舱结构化条目", cls: "blue" },
+    { label: "事件数", val: String(META.eventCount), sub: "同事件聚簇去重", cls: "" },
+    { label: "最高分", val: Number(META.maxScore || 0).toFixed(1), sub: "四维盘前影响度", cls: "red" },
+    { label: "耗时", val: META.duration || "—", sub: "最近刷新耗时", cls: "" }
+  ];
+  document.getElementById("kpiGrid").innerHTML = kpis.map(function(k) {
+    return '<div class="kpi-card"><div class="kpi-label">'+esc(k.label)+'</div><div class="kpi-val '+k.cls+'">'+esc(k.val)+'</div><div class="kpi-sub">'+esc(k.sub)+'</div></div>';
+  }).join("");
+}
+
+function renderSec01() {
+  const mainlines = [];
+  const usedSec = new Set();
+  MERGED_EVENTS.forEach(function(ev) {
+    if (mainlines.length < 3 && ev.score >= 78 && !usedSec.has(ev.sector)) {
+      mainlines.push(ev);
+      usedSec.add(ev.sector);
+    }
+  });
+  if (mainlines.length < 3) {
+    MERGED_EVENTS.forEach(function(ev) {
+      if (mainlines.length < 3 && !usedSec.has(ev.sector)) {
+        mainlines.push(ev);
+        usedSec.add(ev.sector);
+      }
+    });
+  }
+  const lead = "盘前核心定价围绕「" + mainlines.map(function(m) { return m.sector; }).join(" / ")
+    + "」三条主线展开：国内政策层面财政/稳市与央企扩内需形成支撑，海外利率与大宗波动通过汇率与风险偏好渠道传导；机构观点稿已按口径降权，确保事实与政策信号置顶。";
+  document.getElementById("leadText").textContent = lead;
+
+  const counts = new Array(24).fill(0);
+  DATA.forEach(function(d) {
+    const h = Math.max(0, Math.min(23, Number(d.hour) || 0));
+    counts[h] += 1;
+  });
+  const maxC = Math.max.apply(null, counts.concat([1]));
+  let peakH = 0;
+  counts.forEach(function(c, idx) { if (c > counts[peakH]) peakH = idx; });
+  document.getElementById("peakHourLabel").textContent = "峰值 " + String(peakH).padStart(2, "0") + ":00（" + counts[peakH] + " 条）";
+  document.getElementById("hourBars").innerHTML = counts.map(function(c, h) {
+    const pct = c === 0 ? 4 : Math.max(10, Math.round((c / maxC) * 100));
+    const cls = c === 0 ? "zero" : (h === peakH ? "peak" : "");
+    return '<div class="hbar-col" title="' + String(h).padStart(2, "0") + ':00 发布 ' + c + ' 条"><div class="hbar ' + cls + '" style="height:' + pct + '%;"></div></div>';
+  }).join("");
+
+  document.getElementById("mainlineGrid").innerHTML = mainlines.map(function(m, i) {
+    const plus = m.siblingCount > 1 ? '<span class="tag-pill plus">+' + (m.siblingCount - 1) + '</span>' : "";
+    return '<article class="ml-card" data-open-id="' + esc(m.id) + '">'
+      + '<div class="ml-top"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"><span class="tag-pill">主线 ' + (i + 1) + '</span>' + sectorChipHtml(m.sector) + plus + '</div>'
+      + '<span class="ml-score">' + m.score.toFixed(1) + '</span></div>'
+      + '<div class="ml-title">' + esc(m.title) + '</div>'
+      + '<div class="ml-desc">' + esc(m.summary) + '</div>'
+      + '<div class="ml-foot"><span>' + esc(m.source) + ' · ' + esc(m.time) + '</span><span>' + esc(m.direction) + '</span></div></article>';
+  }).join("");
+}
+
+function renderSec02() {
+  const ov = MERGED_EVENTS.filter(function(ev) { return ev.region === "海外" && ev.score >= 70; }).slice(0, 4);
+  document.getElementById("overseasGrid").innerHTML = ov.map(function(item) {
+    const plus = item.siblingCount > 1 ? '<span class="tag-pill plus">+' + (item.siblingCount - 1) + '</span>' : "";
+    return '<article class="ov-card" data-open-id="' + esc(item.id) + '">'
+      + '<div class="ov-main"><div class="ov-tags"><span class="tag-pill ov">海外</span>' + sectorChipHtml(item.sector) + plus + '<span class="tag-pill">' + esc(item.sourceType) + '</span></div>'
+      + '<div class="ov-title">' + esc(item.title) + '</div>'
+      + '<div class="ov-trans">' + esc(item.impact.transmission) + '</div></div>'
+      + '<div class="ov-right"><span class="ov-score">' + item.score.toFixed(1) + '</span><span class="ov-time">' + esc(item.time) + '</span></div></article>';
+  }).join("") || '<div style="color:var(--ink-3);padding:8px;">当前窗口暂无 ≥70 分的海外独立事件</div>';
+}
+
+function renderSec03() {
+  const top12 = MERGED_EVENTS.slice(0, 12);
+  document.getElementById("rankList").innerHTML = top12.map(function(item, idx) {
+    const plus = item.siblingCount > 1 ? '<span class="tag-pill plus">+' + (item.siblingCount - 1) + '</span>' : "";
+    const op = item.isOpinion ? '<span class="tag-pill op">观点降权</span>' : "";
+    return '<div class="rank-row" data-open-id="' + esc(item.id) + '">'
+      + '<span class="rank-idx ' + (idx < 3 ? "top3" : "") + '">' + String(idx + 1).padStart(2, "0") + '</span>'
+      + '<div class="rank-title-cell"><span class="rank-title">' + esc(item.title) + '</span>' + plus + op + '</div>'
+      + '<div>' + sectorChipHtml(item.sector) + '</div>'
+      + '<span class="rank-src">' + esc(item.source) + '</span>'
+      + '<span class="rank-time">' + esc(item.time) + '</span>'
+      + '<span class="rank-score ' + (item.score >= 78 ? "high" : "") + '">' + item.score.toFixed(1) + '</span></div>';
+  }).join("");
+
+  const secCounts = {};
+  DATA.forEach(function(d) { secCounts[d.sector] = (secCounts[d.sector] || 0) + 1; });
+  const top8 = Object.keys(secCounts).map(function(k) { return { sec: k, cnt: secCounts[k] }; })
+    .sort(function(a, b) { return b.cnt - a.cnt; }).slice(0, 8);
+  const maxSec = top8.length ? top8[0].cnt : 1;
+
+  const watchHtml = WATCHLIST.slice(0, 5).map(function(w) {
+    return '<div class="rail-item"><div class="rail-item-top"><span>' + esc(w.title) + '</span><span style="color:var(--blue);white-space:nowrap;">' + esc(w.tag) + '</span></div><div class="rail-item-meta">' + esc(w.meta) + '</div></div>';
+  }).join("");
+  const distHtml = top8.map(function(row) {
+    const st = getSectorStyle(row.sec);
+    const pct = Math.max(8, Math.round((row.cnt / maxSec) * 100));
+    return '<div class="dist-row" data-filter-sector="' + esc(row.sec) + '"><span style="color:' + st.fg + ';font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(row.sec) + '</span><div class="dist-bar-track"><div class="dist-bar-fill" style="width:' + pct + '%;background:' + st.fg + ';"></div></div><span class="dist-cnt">' + row.cnt + '</span></div>';
+  }).join("");
+  const histHtml = HISTORY_ANALOGS.slice(0, 4).map(function(h) {
+    return '<div class="rail-item"><div class="rail-item-top"><span>' + esc(h.title) + '</span><span style="color:var(--ink-3);white-space:nowrap;">' + esc(h.year) + '</span></div><div class="rail-item-meta">' + esc(h.note) + '</div></div>';
+  }).join("");
+  document.getElementById("sideRail").innerHTML =
+    '<div class="rail-group"><h3>重点追踪<span>≤5条</span></h3>' + watchHtml + '</div>'
+    + '<div class="rail-group"><h3>主题分布前 8<span>点击联动筛选</span></h3>' + distHtml + '</div>'
+    + '<div class="rail-group"><h3>往年同期对照<span>≤4条</span></h3>' + histHtml + '</div>';
+}
+
+function renderSec04() {
+  const bySec = {};
+  MERGED_EVENTS.forEach(function(ev) {
+    if (!bySec[ev.sector]) bySec[ev.sector] = [];
+    bySec[ev.sector].push(ev);
+  });
+  const keys = Object.keys(bySec).filter(function(k) { return k !== "未分类"; })
+    .sort(function(a, b) { return bySec[b].length - bySec[a].length || bySec[b][0].score - bySec[a][0].score; }).slice(0, 11);
+  if (bySec["未分类"] && bySec["未分类"].length) keys.push("未分类");
+  document.getElementById("matrixGrid").innerHTML = keys.map(function(sec) {
+    const items = bySec[sec].slice(0, 8);
+    const st = getSectorStyle(sec);
+    const lis = items.map(function(it) {
+      const plus = it.siblingCount > 1 ? '<span class="tag-pill plus">+' + (it.siblingCount - 1) + '</span>' : "";
+      return '<li class="mx-item" data-open-id="' + esc(it.id) + '"><span class="mx-item-title">' + esc(it.title) + '</span><span class="mx-item-right">' + plus + '<span>' + it.score.toFixed(1) + '</span></span></li>';
+    }).join("");
+    return '<div class="mx-card" style="border-top:3px solid ' + st.fg + ';"><div class="mx-head">' + sectorChipHtml(sec) + '<span style="font-size:11.5px;color:var(--ink-3);">' + bySec[sec].length + ' 事件 · 展示前 ' + items.length + '</span></div><ul class="mx-list">' + lis + '</ul></div>';
+  }).join("");
+}
+
+function getSourceBucket(d) {
+  if (d.source.indexOf("媒体转述") === 0) return "媒体转述";
+  if (d.source.indexOf("X原帖") === 0) return "X原帖";
+  return d.source;
+}
+
+function renderSec05Controls() {
+  const srcCounts = {};
+  DATA.forEach(function(d) {
+    const b = getSourceBucket(d);
+    srcCounts[b] = (srcCounts[b] || 0) + 1;
+  });
+  const srcKeys = Object.keys(srcCounts).sort(function(a, b) { return srcCounts[b] - srcCounts[a]; });
+  document.getElementById("sourceChips").innerHTML =
+    '<button class="f-chip ' + (state.sources.size === 0 ? "active" : "") + '" data-src="ALL" type="button">全部来源 (' + DATA.length + ')</button>'
+    + srcKeys.map(function(s) {
+      return '<button class="f-chip ' + (state.sources.has(s) ? "active" : "") + '" data-src="' + esc(s) + '" type="button">' + esc(s) + ' (' + srcCounts[s] + ')</button>';
+    }).join("");
+  const sel = document.getElementById("sectorSelect");
+  const prevVal = state.sector;
+  sel.innerHTML = '<option value="ALL">全部板块</option>';
+  Object.keys(SECTOR_COLORS).filter(function(s) { return DATA.some(function(d) { return d.sector === s; }); }).forEach(function(s) {
+    const opt = document.createElement("option");
+    opt.value = s;
+    opt.textContent = s;
+    sel.appendChild(opt);
+  });
+  sel.value = prevVal;
+}
+
+function renderSec05Table() {
+  const pool = state.merged ? MERGED_EVENTS : DATA;
+  const q = state.q.trim().toLowerCase();
+  const filtered = pool.filter(function(d) {
+    if (state.sources.size > 0 && !state.sources.has(getSourceBucket(d))) return false;
+    if (state.sector !== "ALL" && d.sector !== state.sector && d.sectors.indexOf(state.sector) === -1) return false;
+    if (state.scoreTier === "78" && d.score < 78) return false;
+    if (state.scoreTier === "70" && (d.score < 70 || d.score >= 78)) return false;
+    if (state.scoreTier === "60" && (d.score < 60 || d.score >= 70)) return false;
+    if (state.scoreTier === "0" && d.score >= 60) return false;
+    if (q) {
+      const hay = (d.title + " " + d.summary + " " + d.sector + " " + d.source + " " + d.keywords.join(" ")).toLowerCase();
+      if (hay.indexOf(q) === -1) return false;
+    }
+    return true;
+  });
+  const totalPages = Math.max(1, Math.ceil(filtered.length / state.pageSize));
+  if (state.page > totalPages) state.page = totalPages;
+  const start = (state.page - 1) * state.pageSize;
+  const pageItems = filtered.slice(start, start + state.pageSize);
+  document.getElementById("searchStats").textContent = "命中 " + filtered.length + " 条（" + (state.merged ? "同事件已合并" : "平铺全量明细") + "）";
+  document.getElementById("pagerInfo").textContent = "第 " + state.page + " / " + totalPages + " 页 · 每页 " + state.pageSize + " 条";
+  document.getElementById("prevPage").disabled = state.page <= 1;
+  document.getElementById("nextPage").disabled = state.page >= totalPages;
+  if (!pageItems.length) {
+    document.getElementById("searchBody").innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--ink-3);padding:20px;">当前筛选条件下无匹配条目</td></tr>';
+    return;
+  }
+  document.getElementById("searchBody").innerHTML = pageItems.map(function(d, idx) {
+    const sibCnt = d.siblingCount || (EVENT_MAP[d.eventId] ? EVENT_MAP[d.eventId].length : 1);
+    const plus = state.merged && sibCnt > 1 ? ' <span class="tag-pill plus">+' + (sibCnt - 1) + '</span>' : "";
+    const op = d.isOpinion ? ' <span class="tag-pill op">观点降权</span>' : "";
+    const regCls = d.region === "海外" ? "ov" : "";
+    return '<tr data-open-id="' + esc(d.id) + '"><td style="color:var(--ink-3);font-variant-numeric:tabular-nums;">' + (start + idx + 1) + '</td><td class="td-title">' + esc(d.title) + plus + op + '</td><td>' + sectorChipHtml(d.sector) + '</td><td><span class="tag-pill ' + regCls + '">' + esc(d.region) + '</span></td><td style="color:var(--ink-2);white-space:nowrap;">' + esc(d.source) + '</td><td style="color:var(--ink-3);white-space:nowrap;font-variant-numeric:tabular-nums;">' + esc(d.time) + '</td><td class="td-num" style="color:' + (d.score >= 78 ? "var(--red)" : "var(--ink)") + ';">' + d.score.toFixed(1) + '</td></tr>';
+  }).join("");
+}
+
+function renderSec06() {
+  document.getElementById("sourceHealthBody").innerHTML = SOURCES.map(function(s) {
+    const stHtml = s.ok ? '<span class="st-ok">' + (s.degraded ? "降级成功" : "在线") + '</span>' : '<span class="st-bad">降级跳过</span>';
+    return '<tr><td style="font-weight:600;">' + esc(s.name) + '</td><td>' + stHtml + '</td><td class="td-num">' + Number(s.raw || 0).toLocaleString() + '</td><td style="color:var(--ink-2);">' + esc(s.status) + '</td></tr>';
+  }).join("");
+  document.getElementById("methodBox").innerHTML =
+    '<h4>四维盘前影响度与双层实时刷新口径</h4><ul>'
+    + '<li><strong>双层实时架构</strong>：高频层默认每 3 分钟拉取东财宽基/资金/涨跌停/昨涨停溢价 + 华尔街见闻/东财/股涨吧最新第 1 页 + Yahoo VIX/美债（单次 2–4 秒，防限流）；深度层每 30 分钟后台重扫 FxTwitter 与全量源。</li>'
+    + '<li><strong>四维加权</strong>：市场影响 35% + 政策级别 25% + 资金关注 25% + 信息真实性 15%，观点稿按口径降权。</li>'
+    + '<li><strong>海外与跨市场隔离</strong>：海外宏观稿剔除国内金融板块，标注「经汇率与风险偏好间接传导」；跨市场标注「国内映射偏情绪面」。</li>'
+    + '<li><strong>X 平台诚实性区分</strong>：真实 X 原帖 <strong>' + META.xOriginal + ' 条</strong>（FxTwitter 公开镜像），联网媒体转述 <strong>' + META.webXCount + ' 条</strong>（非 X 原帖）。</li></ul>';
+}
+
+function renderAll() {
+  rebuildIndexes();
+  renderTopBar();
+  renderPulse();
+  renderKpis();
+  renderSec01();
+  renderSec02();
+  renderSec03();
+  renderSec04();
+  renderSec05Controls();
+  renderSec05Table();
+  renderSec06();
+}
+
+let currentDrawerSiblings = [];
+let currentSiblingIdx = 0;
+
+function openDrawerById(itemId) {
+  const target = DATA.find(function(x) { return x.id === itemId; });
+  if (!target) return;
+  currentDrawerSiblings = EVENT_MAP[target.eventId] || [target];
+  currentSiblingIdx = Math.max(0, currentDrawerSiblings.findIndex(function(x) { return x.id === itemId; }));
+  renderDrawerContent();
+  document.getElementById("drawerMask").classList.add("open");
+  const dr = document.getElementById("detailDrawer");
+  dr.classList.add("open");
+  dr.setAttribute("aria-hidden", "false");
+}
+function closeDrawer() {
+  document.getElementById("drawerMask").classList.remove("open");
+  const dr = document.getElementById("detailDrawer");
+  dr.classList.remove("open");
+  dr.setAttribute("aria-hidden", "true");
+}
+function renderDrawerContent() {
+  const item = currentDrawerSiblings[currentSiblingIdx];
+  if (!item) return;
+  const regCls = item.region === "海外" ? "ov" : "";
+  document.getElementById("drawerHeadTags").innerHTML =
+    sectorChipHtml(item.sector) + '<span class="tag-pill ' + regCls + '">' + esc(item.region) + '</span><span class="tag-pill">影响度 ' + item.score.toFixed(1) + '</span>' + (item.isOpinion ? '<span class="tag-pill op">观点降权</span>' : "");
+  const sibHtml = currentDrawerSiblings.length > 1
+    ? '<div><div class="drawer-sec-title">同事件切换（共 ' + currentDrawerSiblings.length + ' 条关联来源）</div><div class="sibling-tabs">'
+      + currentDrawerSiblings.map(function(s, i) {
+        return '<button class="sib-btn ' + (i === currentSiblingIdx ? "active" : "") + '" data-sib-idx="' + i + '" type="button">#' + (i + 1) + ' ' + esc(s.source) + ' (' + s.score.toFixed(1) + ')</button>';
+      }).join("") + '</div></div>'
+    : "";
+  const secChips = item.sectors.map(sectorChipHtml).join(" ");
+  const stockChips = item.stocks.length ? item.stocks.map(function(st) { return '<span class="tag-pill">' + esc(st) + '</span>'; }).join(" ") : '<span style="color:var(--ink-3);font-size:12px;">未直接点名个股</span>';
+  const polContrib = (item.dims.policy * 0.25).toFixed(1);
+  const capContrib = (item.dims.capital * 0.25).toFixed(1);
+  const extLinkHtml = item.url ? '<a class="ext-link" href="' + esc(item.url) + '" target="_blank" rel="noopener noreferrer">查看原始外链 ↗</a>' : '<div style="margin-top:8px;font-size:12px;color:var(--ink-3);">当前条目无直达外链</div>';
+  const dims = [
+    { label: "市场影响 ×35%", val: item.dims.market, cls: "red" },
+    { label: "政策级别 ×25%", val: item.dims.policy, cls: "" },
+    { label: "资金关注 ×25%", val: item.dims.capital, cls: "" },
+    { label: "信息真实性 ×15%", val: item.dims.auth, cls: "" }
+  ];
+  document.getElementById("drawerBody").innerHTML =
+    '<div class="drawer-title">' + esc(item.title) + '</div>' + sibHtml
+    + '<div><div class="drawer-sec-title">影响分析（4 维）</div><div class="impact-grid">'
+    + '<div class="impact-cell"><div class="impact-k">信号级别</div><div class="impact-v">' + esc(item.impact.signal) + '</div></div>'
+    + '<div class="impact-cell"><div class="impact-k">驱动因素</div><div class="impact-v">' + esc(item.impact.driver) + '</div></div>'
+    + '<div class="impact-cell"><div class="impact-k">传导对象</div><div class="impact-v">' + esc(item.impact.transmission) + '</div></div>'
+    + '<div class="impact-cell"><div class="impact-k">扩散特征</div><div class="impact-v">' + esc(item.impact.spread) + '</div></div></div></div>'
+    + '<div><div class="drawer-sec-title">板块与个股标签</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">' + secChips + '</div><div style="display:flex;flex-wrap:wrap;gap:6px;">' + stockChips + '</div></div>'
+    + '<div><div class="drawer-sec-title">证据链</div><div class="ev-grid">'
+    + '<div class="ev-row"><span>命中关键词</span><strong>' + esc(item.keywords.join(" / ")) + '</strong></div>'
+    + '<div class="ev-row"><span>地域属性</span><strong>' + esc(item.region) + '</strong></div>'
+    + '<div class="ev-row"><span>事件类型</span><strong>' + esc(item.eventTypes.join(" / ")) + '</strong></div>'
+    + '<div class="ev-row"><span>信息来源</span><strong>' + esc(item.source + " · " + item.sourceType) + '</strong></div>'
+    + '<div class="ev-row"><span>政策加权贡献（×25%）</span><strong>' + polContrib + ' 分（' + esc(item.policyLevel) + '）</strong></div>'
+    + '<div class="ev-row"><span>资金加权贡献（×25%）</span><strong>' + capContrib + ' 分</strong></div></div></div>'
+    + '<div><div class="drawer-sec-title">四维评分明细</div><div class="dim-bars">'
+    + dims.map(function(dm) { return '<div class="dim-row"><span>' + dm.label + '</span><div class="dim-track"><div class="dim-fill ' + dm.cls + '" style="width:' + Math.min(100, dm.val) + '%;"></div></div><strong style="text-align:right;font-variant-numeric:tabular-nums;">' + dm.val.toFixed(1) + '</strong></div>'; }).join("")
+    + '</div></div><div><div class="drawer-sec-title">原文摘要（≤520字）与外链</div><div class="summary-box">' + esc(item.summary.slice(0, 520)) + extLinkHtml + '</div></div>';
+}
+
+document.addEventListener("click", function(ev) {
+  const openEl = ev.target.closest("[data-open-id]");
+  if (openEl) { openDrawerById(openEl.getAttribute("data-open-id")); return; }
+  const sibEl = ev.target.closest("[data-sib-idx]");
+  if (sibEl) { currentSiblingIdx = Number(sibEl.getAttribute("data-sib-idx")) || 0; renderDrawerContent(); return; }
+  const distEl = ev.target.closest("[data-filter-sector]");
+  if (distEl) {
+    const sec = distEl.getAttribute("data-filter-sector");
+    state.sector = sec; state.page = 1;
+    document.getElementById("sectorSelect").value = sec;
+    renderSec05Table();
+    document.getElementById("sec05").scrollIntoView({ behavior: "smooth" });
+    return;
+  }
+  const srcChip = ev.target.closest("#sourceChips .f-chip");
+  if (srcChip) {
+    const val = srcChip.getAttribute("data-src");
+    if (val === "ALL") state.sources.clear();
+    else if (state.sources.has(val)) state.sources.delete(val);
+    else state.sources.add(val);
+    renderSec05Controls();
+    state.page = 1;
+    renderSec05Table();
+  }
+});
+document.getElementById("drawerClose").addEventListener("click", closeDrawer);
+document.getElementById("drawerMask").addEventListener("click", closeDrawer);
+document.addEventListener("keydown", function(ev) { if (ev.key === "Escape") closeDrawer(); });
+document.getElementById("sectorSelect").addEventListener("change", function(ev) { state.sector = ev.target.value; state.page = 1; renderSec05Table(); });
+document.getElementById("scoreSelect").addEventListener("change", function(ev) { state.scoreTier = ev.target.value; state.page = 1; renderSec05Table(); });
+document.getElementById("mergeToggle").addEventListener("change", function(ev) { state.merged = ev.target.checked; state.page = 1; renderSec05Table(); });
+document.getElementById("prevPage").addEventListener("click", function() { if (state.page > 1) { state.page -= 1; renderSec05Table(); } });
+document.getElementById("nextPage").addEventListener("click", function() { state.page += 1; renderSec05Table(); });
+const globalSearch = document.getElementById("globalSearch");
+globalSearch.addEventListener("input", function(ev) { state.q = ev.target.value; state.page = 1; renderSec05Table(); });
+globalSearch.addEventListener("keydown", function(ev) { if (ev.key === "Enter") document.getElementById("sec05").scrollIntoView({ behavior: "smooth" }); });
+
+function applyNewState(nextState) {
+  if (!nextState || !nextState.data) return;
+  APP_STATE = nextState;
+  META = APP_STATE.meta;
+  SOURCES = APP_STATE.sources;
+  WATCHLIST = APP_STATE.watchlist;
+  HISTORY_ANALOGS = APP_STATE.history;
+  DATA = APP_STATE.data;
+  PULSE = APP_STATE.pulse || {};
+  renderAll();
+  const updEl = document.getElementById("liveUpdatedAt");
+  if (updEl && META.generatedAt) updEl.textContent = "最近同步：" + META.generatedAt;
+}
+
+if (LIVE_MODE) {
+  document.getElementById("liveBar").style.display = "block";
+  const isStaticCloud = POLL_MODE === "static";
+  if (isStaticCloud) {
+    document.getElementById("btnDeepScan").style.display = "none";
+    document.getElementById("briefingLink").setAttribute("href", "./briefing.html");
+  }
+  let intervalSec = 180;
+  let remainSec = intervalSec;
+  let autoEnabled = true;
+  let isFetching = false;
+
+  function fmtMMSS(sec) {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+  }
+
+  function updateLiveUi(label, dotCls) {
+    const dot = document.getElementById("liveDot");
+    dot.className = "live-dot" + (dotCls ? " " + dotCls : "");
+    if (label) document.getElementById("liveStatusText").textContent = label;
+    document.getElementById("liveCountdown").textContent = autoEnabled ? ("下次刷新 " + fmtMMSS(remainSec)) : "自动刷新已暂停";
+  }
+
+  async function pullLive(forceBackendFast) {
+    if (isFetching) return;
+    isFetching = true;
+    const btn = document.getElementById("btnRefreshNow");
+    btn.disabled = true;
+    updateLiveUi(forceBackendFast && !isStaticCloud ? "正在拉取最新行情与快讯…" : "正在同步最新数据…", "busy");
+    try {
+      let resp;
+      if (isStaticCloud) {
+        resp = await fetch("./api/live.json?t=" + Date.now(), { cache: "no-store" });
+      } else {
+        const url = forceBackendFast ? "/api/refresh?mode=fast" : "/api/live";
+        resp = await fetch(url, { method: forceBackendFast ? "POST" : "GET", cache: "no-store" });
+      }
+      if (resp.ok) {
+        const json = await resp.json();
+        applyNewState(json);
+      }
+      remainSec = intervalSec;
+      updateLiveUi("每 " + Math.round(intervalSec / 60) + " 分钟自动刷新", autoEnabled ? "" : "paused");
+    } catch (err) {
+      updateLiveUi("同步暂不可用，保留当前缓存", "paused");
+    } finally {
+      isFetching = false;
+      btn.disabled = false;
+    }
+  }
+
+  document.getElementById("btnRefreshNow").addEventListener("click", function() { pullLive(true); });
+  document.getElementById("btnToggleAuto").addEventListener("click", function() {
+    autoEnabled = !autoEnabled;
+    this.textContent = autoEnabled ? "暂停自动" : "恢复自动";
+    if (autoEnabled) remainSec = intervalSec;
+    updateLiveUi(autoEnabled ? ("每 " + Math.round(intervalSec / 60) + " 分钟自动刷新") : "自动刷新已暂停", autoEnabled ? "" : "paused");
+  });
+  document.getElementById("intervalSelect").addEventListener("change", function(ev) {
+    intervalSec = Number(ev.target.value) || 180;
+    remainSec = intervalSec;
+    if (autoEnabled) updateLiveUi("每 " + Math.round(intervalSec / 60) + " 分钟自动刷新", "");
+  });
+  document.getElementById("btnDeepScan").addEventListener("click", async function() {
+    if (isStaticCloud) return;
+    const btn = this;
+    btn.disabled = true;
+    updateLiveUi("已触发后台全量深扫（约 2–3 分钟，不阻塞页面）", "busy");
+    try {
+      await fetch("/api/refresh?mode=deep", { method: "POST" });
+    } catch (e) {}
+    setTimeout(function() { btn.disabled = false; }, 5000);
+  });
+
+  setInterval(function() {
+    if (!autoEnabled || isFetching) return;
+    remainSec -= 1;
+    if (remainSec <= 0) {
+      pullLive(false);
+    } else {
+      document.getElementById("liveCountdown").textContent = "下次刷新 " + fmtMMSS(remainSec);
+    }
+  }, 1000);
+  document.getElementById("liveUpdatedAt").textContent = META.generatedAt ? ("最近同步：" + META.generatedAt) : "";
+
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "127.0.0.1" || location.hostname === "localhost")) {
+    navigator.serviceWorker.register("./sw.js").catch(function() {});
+  }
+}
+
+renderAll();
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "name": "盘前热点驾驶舱 · A股与全球实时简报",
+  "short_name": "盘前热点",
+  "description": "A股与全球24小时市场热点实时驾驶舱与精编简报（仅信息汇总，不构成买卖建议）",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#F3F4F6",
+  "theme_color": "#FFFFFF",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "./apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

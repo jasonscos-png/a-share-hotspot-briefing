@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: a-share-hotspot-cockpit
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: HOST
+        value: "0.0.0.0"
+      - key: FAST_INTERVAL
+        value: "180"
+      - key: DEEP_INTERVAL
+        value: "1800"
+      # 如需加口令访问，取消注释或在 Render 控制台配置：
+      # - key: LIVE_ACCESS_TOKEN
+      #   value: "your-secret-passcode"

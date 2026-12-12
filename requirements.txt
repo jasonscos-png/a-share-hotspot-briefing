@@ -1,0 +1,13 @@
+# 必需依赖
+requests>=2.31.0
+beautifulsoup4>=4.12.0
+
+# A 股交易日历（含上交所 XSHG 节假日/调休数据，会连带安装 pandas）
+# 未安装时自动降级为 chinese_calendar → 周一至周五粗略判定
+exchange-calendars>=4.5.0
+
+# 可选：更准确的中文分词去重；未安装时自动退化为字符二元组
+jieba>=0.42.1
+
+# 可选：CNBC 等强制 HTTP/2 的公开 feed 的跨平台备选（优先用系统 curl --http2）
+httpx[http2]>=0.27

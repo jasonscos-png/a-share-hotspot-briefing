@@ -1,0 +1,15 @@
+# X API 凭证（含 Bearer Token，切勿提交）
+x_credentials.json
+
+# 虚拟环境与缓存
+.venv/
+__pycache__/
+*.pyc
+logs/
+output/
+.DS_Store
+
+# 可选用户自定义数据
+holidays.json
+trading_days.json
+stock_alias.json
