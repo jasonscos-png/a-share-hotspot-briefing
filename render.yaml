@@ -10,7 +10,7 @@ services:
       - key: FAST_INTERVAL
         value: "180"
       - key: DEEP_INTERVAL
-        value: "3600"
+        value: "1800"
       # 如需加口令访问，取消注释或在 Render 控制台配置：
       # - key: LIVE_ACCESS_TOKEN
       #   value: "your-secret-passcode"

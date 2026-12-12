@@ -45,6 +45,9 @@ def build_site(out_dir: Path, run_fast: bool = False) -> dict:
         )
 
     state = engine.get_cockpit_state()
+    from datetime import datetime
+    from config import TZ
+    state.setdefault("meta", {})["generatedAt"] = datetime.now(TZ).strftime("%Y-%m-%d %H:%M:%S")
     out_dir.mkdir(parents=True, exist_ok=True)
     api_dir = out_dir / "api"
     api_dir.mkdir(parents=True, exist_ok=True)

@@ -1146,7 +1146,7 @@ function renderSec06() {
   }).join("");
   document.getElementById("methodBox").innerHTML =
     '<h4>四维盘前影响度与双层实时刷新口径</h4><ul>'
-    + '<li><strong>双层实时架构</strong>：高频层默认每 3 分钟拉取东财宽基/资金/涨跌停/昨涨停溢价 + 华尔街见闻/东财/股涨吧最新第 1 页 + Yahoo VIX/美债（单次 2–5 秒，防限流）；深度层每 1 小时自动后台全量深扫。</li>'
+    + '<li><strong>双层实时架构</strong>：高频层默认每 3 分钟前端轮询（交易时段云端每 5 分钟快刷新、本地服务每 3 分钟快刷新）；深度层每 30 分钟（每半小时）自动全量深扫。</li>'
     + '<li><strong>四维加权</strong>：市场影响 35% + 政策级别 25% + 资金关注 25% + 信息真实性 15%，观点稿按口径降权。</li>'
     + '<li><strong>海外与跨市场隔离</strong>：海外宏观稿剔除国内金融板块，标注「经汇率与风险偏好间接传导」；跨市场标注「国内映射偏情绪面」。</li>'
     + '<li><strong>X 平台诚实性区分</strong>：真实 X 原帖 <strong>' + META.xOriginal + ' 条</strong>（FxTwitter 公开镜像），联网媒体转述 <strong>' + META.webXCount + ' 条</strong>（非 X 原帖）。</li></ul>';
@@ -1266,7 +1266,12 @@ const globalSearch = document.getElementById("globalSearch");
 globalSearch.addEventListener("input", function(ev) { state.q = ev.target.value; state.page = 1; renderSec05Table(); });
 globalSearch.addEventListener("keydown", function(ev) { if (ev.key === "Enter") document.getElementById("sec05").scrollIntoView({ behavior: "smooth" }); });
 
-function applyNewState(nextState) {
+function fmtNowHMS() {
+  const d = new Date();
+  return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0") + ":" + String(d.getSeconds()).padStart(2, "0");
+}
+
+function applyNewState(nextState, checkedAtStr) {
   if (!nextState || !nextState.data) return;
   APP_STATE = nextState;
   META = APP_STATE.meta;
@@ -1277,7 +1282,11 @@ function applyNewState(nextState) {
   PULSE = APP_STATE.pulse || {};
   renderAll();
   const updEl = document.getElementById("liveUpdatedAt");
-  if (updEl && META.generatedAt) updEl.textContent = "最近同步：" + META.generatedAt;
+  if (updEl) {
+    const dataTs = META.generatedAt || "—";
+    const chk = checkedAtStr ? (" · 前端检测：" + checkedAtStr) : "";
+    updEl.textContent = "数据更新：" + dataTs + chk;
+  }
 }
 
 if (LIVE_MODE) {
@@ -1321,7 +1330,7 @@ if (LIVE_MODE) {
       }
       if (resp.ok) {
         const json = await resp.json();
-        applyNewState(json);
+        applyNewState(json, fmtNowHMS());
       }
       remainSec = intervalSec;
       updateLiveUi("每 " + Math.round(intervalSec / 60) + " 分钟自动刷新", autoEnabled ? "" : "paused");
@@ -1365,7 +1374,7 @@ if (LIVE_MODE) {
       document.getElementById("liveCountdown").textContent = "下次刷新 " + fmtMMSS(remainSec);
     }
   }, 1000);
-  document.getElementById("liveUpdatedAt").textContent = META.generatedAt ? ("最近同步：" + META.generatedAt) : "";
+  document.getElementById("liveUpdatedAt").textContent = "数据更新：" + (META.generatedAt || "—") + " · 前端检测：" + fmtNowHMS();
 
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "127.0.0.1" || location.hostname === "localhost")) {
     navigator.serviceWorker.register("./sw.js").catch(function() {});

@@ -1,4 +1,4 @@
-const CACHE_NAME = "hotspot-cockpit-v1";
+const CACHE_NAME = "hotspot-cockpit-v2";
 const PRECACHE = ["./", "./manifest.webmanifest", "./apple-touch-icon.png"];
 
 self.addEventListener("install", function(ev) {
@@ -21,6 +21,7 @@ self.addEventListener("activate", function(ev) {
 
 self.addEventListener("fetch", function(ev) {
   if (ev.request.method !== "GET") return;
+  if (ev.request.url.indexOf("/api/") !== -1) return;
   ev.respondWith(
     fetch(ev.request).then(function(resp) {
       if (resp && resp.status === 200 && resp.type === "basic") {
