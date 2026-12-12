@@ -230,9 +230,10 @@ def _parse_md_tables_and_bullets(md_section: str) -> str:
                 rows.append(cells)
                 i += 1
             th_html = "".join(f"<th>{e(h)}</th>" for h in headers)
+            bold_pat = re.compile(r"\*\*(.+?)\*\*")
             tr_html = "".join(
                 "<tr>" + "".join(
-                    f"<td>{re.sub(r'\\*\\*(.+?)\\*\\*', r'<b>\\1</b>', _md_links_to_html(c))}</td>"
+                    "<td>" + bold_pat.sub(r"<b>\1</b>", _md_links_to_html(c)) + "</td>"
                     for c in row
                 ) + "</tr>"
                 for row in rows
@@ -312,6 +313,7 @@ def render_enhanced_html(
             f"<dt>{e(k)}</dt><dd>{_md_links_to_html(v)}</dd>"
             for k, v in fields.items()
         )
+        bars_block = f"<div class='bars'>{dim_bars}</div>" if dim_bars else ""
         cards_html.append(
             f"<article class='hot t-{tier_cls}'>"
             f"<div class='hot-head'><span class='rank'>{idx:02d}</span>"
@@ -319,7 +321,7 @@ def render_enhanced_html(
             f"<span class='score'>{h.score}<small>/100</small></span></div>"
             f"<div class='badges'><span class='pill {badge_cls}'>{e(cls_badge)}</span>"
             f"<span class='muted'>可信度：{e(cred_txt or '—')}</span></div>"
-            f"{f'<div class=\"bars\">{dim_bars}</div>' if dim_bars else ''}"
+            f"{bars_block}"
             f"<dl class='detail'>{dl_rows}</dl></article>"
         )
 

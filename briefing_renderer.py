@@ -997,12 +997,13 @@ def render_briefing_html(payload: dict[str, Any]) -> str:
                 f"</div>"
             )
 
+        ladder_block = f"<div class='ladder-strip'>{ladder_spans}</div>" if ladder_spans else ""
         review_section_html = (
             f"<section class='section'>"
             f"<div class='section-head'><h2>三、盘面共振、暗线与龙虎榜（{e(td)} 收盘）</h2>"
             f"<span class='section-sub'>{e(bc_sub)} · 东方财富免费公开数据</span></div>"
             f"<div class='quad-grid'>{''.join(q_cards)}</div>"
-            f"{f'<div class=\"ladder-strip\">{ladder_spans}</div>' if ladder_spans else ''}"
+            f"{ladder_block}"
             f"{lhb_html}</section>"
         )
 
@@ -1035,13 +1036,14 @@ def render_briefing_html(payload: dict[str, Any]) -> str:
                 f"<div class='poly-bar'><div class='poly-fill' style='width:{pct:.1f}%'></div></div>"
                 f"<div class='poly-sub'>主流：{e(str(p.get('leading_outcome', '')))} · 24h成交 {e(vol_s)} · {e(str(p.get('category', '')))}</div></div>"
             )
+        poly_block = "".join(poly_items) or "<div class='muted'>暂无数据</div>"
         forward_html = (
             f"<section class='section'>"
             f"<div class='section-head'><h2>四、未来 5 天重磅前瞻 &amp; 预测市场赔率</h2>"
             f"<span class='section-sub'>高重要度事件日程 + Polymarket 真金白银定价</span></div>"
             f"<div class='two-col'>"
             f"<div class='card'><div class='card-label'>📅 未来 5 天关键日程</div><div class='cal-list'>{cal_items}</div></div>"
-            f"<div class='card'><div class='card-label'>🎲 Polymarket 隐含概率 Top 5</div><div class='poly-list'>{''.join(poly_items) or '<div class=\"muted\">暂无数据</div>'}</div></div>"
+            f"<div class='card'><div class='card-label'>🎲 Polymarket 隐含概率 Top 5</div><div class='poly-list'>{poly_block}</div></div>"
             f"</div></section>"
         )
 
