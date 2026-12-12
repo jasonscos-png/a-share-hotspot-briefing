@@ -10,11 +10,10 @@ on:
         required: false
         default: "full"
   schedule:
-    # 北京时间周一至周五 08:20 (UTC 00:20) 与 15:25 (UTC 07:25) 跑全量扫描
-    - cron: "20 0 * * 1-5"
-    - cron: "25 7 * * 1-5"
-    # 北京时间交易时段 09:25–15:15 (UTC 01:00–07:15) 每 5 分钟快刷新（GitHub Actions 最小粒度）
-    - cron: "*/5 1-7 * * 1-5"
+    # 每小时整点自动全量深扫（每天 24 次，涵盖盘前/盘中/盘后与海外夜盘）
+    - cron: "0 * * * *"
+    # 北京时间交易时段（周一至周五 09:05–15:55，避开整点防冲突）每 5 分钟快刷新
+    - cron: "5,10,15,20,25,30,35,40,45,50,55 1-7 * * 1-5"
 
 permissions:
   contents: read
@@ -56,7 +55,7 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.mode }}" = "fast" ]; then
             python build_public_site.py --fast --out docs
-          elif [ "${{ github.event.schedule }}" = "*/5 1-7 * * 1-5" ] && ls output/*/dashboard_payload.json >/dev/null 2>&1; then
+          elif [ "${{ github.event.schedule }}" = "5,10,15,20,25,30,35,40,45,50,55 1-7 * * 1-5" ] && ls output/*/dashboard_payload.json >/dev/null 2>&1; then
             python build_public_site.py --fast --out docs
           else
             python main.py --force

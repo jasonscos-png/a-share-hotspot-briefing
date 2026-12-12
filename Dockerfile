@@ -18,6 +18,6 @@ RUN mkdir -p /app/output /app/logs /app/docs && chmod -R 777 /app/output /app/lo
 
 EXPOSE 7860
 
-# 默认每 180 秒（3 分钟）高频快刷新 + 每 1800 秒（30 分钟）全量深扫
+# 默认每 180 秒（3 分钟）高频快刷新 + 每 3600 秒（1 小时）全量深扫
 # 若需私密访问，可在平台 Secrets 中设置 LIVE_ACCESS_TOKEN=你的口令
-CMD ["sh", "-c", "python live_server.py --host 0.0.0.0 --port ${PORT:-7860} --interval ${FAST_INTERVAL:-180} --deep-interval ${DEEP_INTERVAL:-1800}"]
+CMD ["sh", "-c", "python live_server.py --host 0.0.0.0 --port ${PORT:-7860} --interval ${FAST_INTERVAL:-180} --deep-interval ${DEEP_INTERVAL:-3600}"]

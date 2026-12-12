@@ -1146,7 +1146,7 @@ function renderSec06() {
   }).join("");
   document.getElementById("methodBox").innerHTML =
     '<h4>四维盘前影响度与双层实时刷新口径</h4><ul>'
-    + '<li><strong>双层实时架构</strong>：高频层默认每 3 分钟拉取东财宽基/资金/涨跌停/昨涨停溢价 + 华尔街见闻/东财/股涨吧最新第 1 页 + Yahoo VIX/美债（单次 2–4 秒，防限流）；深度层每 30 分钟后台重扫 FxTwitter 与全量源。</li>'
+    + '<li><strong>双层实时架构</strong>：高频层默认每 3 分钟拉取东财宽基/资金/涨跌停/昨涨停溢价 + 华尔街见闻/东财/股涨吧最新第 1 页 + Yahoo VIX/美债（单次 2–5 秒，防限流）；深度层每 1 小时自动后台全量深扫。</li>'
     + '<li><strong>四维加权</strong>：市场影响 35% + 政策级别 25% + 资金关注 25% + 信息真实性 15%，观点稿按口径降权。</li>'
     + '<li><strong>海外与跨市场隔离</strong>：海外宏观稿剔除国内金融板块，标注「经汇率与风险偏好间接传导」；跨市场标注「国内映射偏情绪面」。</li>'
     + '<li><strong>X 平台诚实性区分</strong>：真实 X 原帖 <strong>' + META.xOriginal + ' 条</strong>（FxTwitter 公开镜像），联网媒体转述 <strong>' + META.webXCount + ' 条</strong>（非 X 原帖）。</li></ul>';

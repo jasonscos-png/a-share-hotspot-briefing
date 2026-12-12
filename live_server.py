@@ -82,7 +82,7 @@ def _dict_to_hotspot(d: dict[str, Any]) -> Hotspot:
 class LiveBriefingEngine:
     """线程安全的双层实时数据引擎。"""
 
-    def __init__(self, fast_interval: int = 180, deep_interval: int = 1800) -> None:
+    def __init__(self, fast_interval: int = 180, deep_interval: int = 3600) -> None:
         self.fast_interval = max(30, int(fast_interval))
         self.deep_interval = max(600, int(deep_interval))
         self._data_lock = threading.RLock()
@@ -438,7 +438,7 @@ def main() -> None:
     ap.add_argument("--host", default=os.environ.get("HOST", "127.0.0.1"), help="监听地址（默认 127.0.0.1，云端传 0.0.0.0）")
     ap.add_argument("--port", type=int, default=default_port, help="监听端口（默认读取 PORT 或 18765）")
     ap.add_argument("--interval", type=int, default=180, help="高频快刷新间隔秒数（默认 180 秒 = 3 分钟）")
-    ap.add_argument("--deep-interval", type=int, default=1800, help="全量深扫间隔秒数（默认 1800 秒 = 30 分钟）")
+    ap.add_argument("--deep-interval", type=int, default=3600, help="全量深扫间隔秒数（默认 3600 秒 = 1 小时）")
     args = ap.parse_args()
 
     engine = LiveBriefingEngine(fast_interval=args.interval, deep_interval=args.deep_interval)
